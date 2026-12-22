@@ -23,8 +23,15 @@
   (incl. user site) → `$ROCM_PATH/lib` → `/opt/rocm/lib`. The venv pip install of
   AMD's `rocm-sdk-core` / `rocm-sdk-libraries` / `rocm-sdk-device-<arch>` wheels
   satisfies slot 1; this is the container's self-containment strategy.
-- AMD wheel index: https://stable.repo.amd.com/rocm/whl-next/ (10.0.0 wheels;
-  device pack ~1.6 GB for gfx942).
+- AMD wheel index: https://stable.repo.amd.com/rocm/whl-next/ (device pack
+  ~1.6 GB for gfx942). Index quirks verified 2026-12-22: package pages
+  301-redirect to `/rocm/<product>/whl-next/<pkg>/` (curl needs `-L`); linux
+  wheels are named `*-linux_x86_64.whl` (not manylinux); **10.0.0 has win_amd64
+  only — linux wheels start at 10.1.0**. This project pins `ROCM_SDK_VERSION=10.2.0`
+  for core/libraries/device packs while the muse wheel stays `+rocm10.0`, and the
+  install script gates on the presence of `libamdhip64.so.7`, `libhipblas.so.3`,
+  `librocblas.so.5` inside the venv so an ABI mismatch fails the build loudly
+  instead of letting serve() fall back silently.
 
 ## GPU support matrix (upstream claims)
 

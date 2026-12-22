@@ -1,10 +1,17 @@
 #!/bin/sh
-# Build-time installer: venv + AMD ROCm 10.0 sdk wheels + muse-inference rocm wheel.
+# Build-time installer: venv + AMD ROCm sdk wheels + muse-inference rocm wheel.
 # Follows upstream docs/rocm.md: AMD wheels from stable.repo.amd.com wheel index,
 # muse wheel from GitHub Releases with sha256 verification.
+#
+# Index quirks (verified 2026-12-22):
+#  - package pages 301-redirect to /rocm/<product>/whl-next/<pkg>/ -> curl -L
+#  - linux wheels are named *-linux_x86_64.whl (NOT manylinux)
+#  - 10.0.0 has win_amd64 only; linux wheels start at 10.1.0
+# The muse wheel stays +rocm10.0; the soname gate below proves the newer sdk
+# wheels still provide the libraries serve() looks for, or the build fails.
 set -eu
 
-: "${ROCM_SDK_VERSION:=10.0.0}"
+: "${ROCM_SDK_VERSION:=10.2.0}"
 : "${MUSE_VERSION:=0.1.0rc7}"
 : "${MUSE_ROCM_WHEEL_SHA256:?set MUSE_ROCM_WHEEL_SHA256 from upstream SHA256SUMS}"
 : "${ROCM_DEVICE_ARCHS:=gfx1100}"
@@ -17,20 +24,27 @@ python3 -m venv /opt/venv
 
 # --- AMD ROCm sdk wheels (core + libraries + per-arch device kernels) ---
 INDEX=https://stable.repo.amd.com/rocm/whl-next
-for pkg in rocm-sdk-core rocm-sdk-libraries; do
+fetch_pkg() {
+    pkg=$1
     url=$(curl -fsSL "$INDEX/$pkg/" | grep -o 'href="[^"]*"' | sed 's/href="//;s/"$//' | \
-          grep -F "${pkg//-/_}-${ROCM_SDK_VERSION}" | grep manylinux | grep x86_64 | head -1)
-    [ -n "$url" ] || { echo "FATAL: no $pkg $ROCM_SDK_VERSION manylinux wheel at $INDEX" >&2; exit 1; }
+          grep -F "${pkg//-/_}-${ROCM_SDK_VERSION}-" | grep linux_x86_64 | head -1)
+    [ -n "$url" ] || { echo "FATAL: no $pkg $ROCM_SDK_VERSION linux wheel at $INDEX" >&2; exit 1; }
     curl -fsSL -o "$HW/$(basename "$url")" "$url"
+}
+for pkg in rocm-sdk-core rocm-sdk-libraries; do
+    fetch_pkg "$pkg"
 done
 for arch in $ROCM_DEVICE_ARCHS; do
-    pkg="rocm-sdk-device-$arch"
-    url=$(curl -fsSL "$INDEX/$pkg/" | grep -o 'href="[^"]*"' | sed 's/href="//;s/"$//' | \
-          grep -F "rocm_sdk_device_${arch}-${ROCM_SDK_VERSION}" | grep manylinux | grep x86_64 | head -1)
-    [ -n "$url" ] || { echo "FATAL: no $pkg $ROCM_SDK_VERSION wheel at $INDEX" >&2; exit 1; }
-    curl -fsSL -o "$HW/$(basename "$url")" "$url"
+    fetch_pkg "rocm-sdk-device-$arch"
 done
 /opt/venv/bin/pip install --no-cache-dir --no-index --no-deps "$HW"/*.whl
+
+# --- soname gate: upstream docs/rocm.md requires these exact sonames ---
+for so in libamdhip64.so.7 libhipblas.so.3 librocblas.so.5; do
+    found=$(find /opt/venv -name "$so*" | head -1)
+    [ -n "$found" ] || { echo "FATAL: rocm-sdk $ROCM_SDK_VERSION does not provide $so (serve() would silently miss it)" >&2; exit 1; }
+    echo "soname gate OK: $found"
+done
 
 # --- muse-inference ROCm wheel (sha256-verified) ---
 WHL="muse_inference-${MUSE_VERSION}+rocm10.0-py3-none-manylinux_2_34_x86_64.whl"

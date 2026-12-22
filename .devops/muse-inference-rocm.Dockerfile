@@ -9,7 +9,7 @@
 #  - MP4 video = private FFmpeg 8.0.4 shared libs bundled in the wheel.
 
 ARG BASE_IMAGE=docker.io/library/ubuntu:24.04
-ARG ROCM_SDK_VERSION=10.0.0
+ARG ROCM_SDK_VERSION=10.2.0
 ARG MUSE_VERSION=0.1.0rc7
 ARG MUSE_ROCM_WHEEL_SHA256=7f360e28d7d145bf1393e78abe6f02a0098b5ac18a89dbc31d3503cae2e6384b
 # one rocm-sdk-device-<arch> wheel per entry (GPU kernel packs, ~1.6 GB each)
