@@ -1,0 +1,26 @@
+# Deploy-ready definition, GATED: the service belongs to the "deploy" profile,
+# so `docker compose up` (without --profile deploy) builds nothing and starts
+# nothing. Project policy is build-only until deployment is authorized.
+services:
+  muse-inference-rocm:
+    profiles: ["deploy"]
+    build:
+      context: .
+      dockerfile: .devops/muse-inference-rocm.Dockerfile
+      args:
+        MUSE_VERSION: "0.1.0rc7"
+        ROCM_DEVICE_ARCHS: "gfx1100 gfx942"
+    image: muse-inference-rocm:0.1.0rc7
+    container_name: muse-inference-rocm
+    restart: unless-stopped
+    devices:
+      - /dev/kfd:/dev/kfd
+      - /dev/dri:/dev/dri
+    volumes:
+      - /mnt/models/muse-inference:/root/.cache/muse-inference
+    command:
+      - serve
+      - --native-device
+      - gpu
+    # port left unset until deploy: confirm `muse-inference serve --help`
+    # default listen port first, then publish it explicitly.
