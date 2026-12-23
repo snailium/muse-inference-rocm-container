@@ -106,8 +106,9 @@ prefix-cache-entries 0):
   verifies 5.
 - 129,792-token prompt: **200, usage prompt 129,943, completion 4, total 129,947,
   wall 349.19 s, finish length**. (Pool pre-sized to 131,072 rows; no growth.)
-- V1 vision check on the same image: PASS (莉拉, LV 700, 千律 LV6, 减防 75%,
-  沉默; TTFT 36.225 s, wall 38.077 s).
+- V1 vision check on the hybrid setup (identical worker + wrapper bits; the
+  final image only bakes the wrapper at build time): PASS (莉拉, LV 700, 千律
+  LV6, 减防 75%, 沉默; TTFT 36.225 s, wall 38.077 s).
 - **DFlash caveat at 128K**: during the 130K request the draft's own cache could
   not grow:
   `NativeDFlashDrafter: observe failed: ggml cache: growing K/V storage to 34695
