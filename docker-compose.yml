@@ -17,10 +17,17 @@ services:
       - /dev/kfd:/dev/kfd
       - /dev/dri:/dev/dri
     volumes:
-      - /mnt/models/muse-inference:/root/.cache/muse-inference
+      # Route 1 (recommended): host directory with pre-placed artifacts
+      # (model.ptn / dflash2.ptn / vision.ptn / tokenizer), mounted read-only.
+      # Route 2: replace with a WRITABLE volume at the measured pull-cache
+      # location (unmeasured; see docs/ROCM-PLATFORM-NOTES.md).
+      - /mnt/models/muse-inference:/models:ro
     command:
       - serve
       - --native-device
       - gpu
+      # Route 1 additionally needs, once artifact filenames are verified:
+      #   --model /models/<model>.ptn --tokenizer /models/<tokenizer-dir>
+      #   --config <toml with dflash_draft / native_vision_ptn paths>
     # port left unset until deploy: confirm `muse-inference serve --help`
     # default listen port first, then publish it explicitly.

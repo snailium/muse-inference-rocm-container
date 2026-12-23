@@ -68,6 +68,19 @@ The runtime also needs a one-time model pull inside the container
 that download is runtime state, not image content. Mount a volume for it (see
 compose `MUSE_INFERENCE_HOME` / cache notes in `docs/ROCM-PLATFORM-NOTES.md`).
 
+Two deployment routes for the model artifacts (the image NEVER contains them):
+
+1. **External mount (recommended, zero pull in the serving container).** The
+   engine is path-driven: `serve --model <file-or-dir>` (cli.py), `--tokenizer DIR`,
+   and config keys `dflash_draft` / `native_vision_ptn` (glimmer.py) point at
+   pre-placed artifacts. Obtain them once by running `pull glimmer` in a
+   throwaway container with a volume mounted (or copying from its cache), then
+   mount that directory read-only into the serving container.
+2. **Pull into a mounted volume.** Point the engine cache at a writable volume so
+   the pull persists across container recreation. NOTE: the pull cache location
+   is still unmeasured (download.py uses HF-style `scan_cache_dir`); measure it
+   in the throwaway container before relying on this route.
+
 ## Upstream references
 
 - Engine repo: https://github.com/meta-models/muse-inference

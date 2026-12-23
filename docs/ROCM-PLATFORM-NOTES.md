@@ -70,3 +70,11 @@
 - Mount a volume for the cache (compose maps
   `/mnt/models/muse-inference:/root/.cache/muse-inference`; adjust to the engine's
   actual cache dir once verified at first run).
+- The engine is path-driven, so artifacts can also be mounted instead of pulled
+  (code refs in muse-inference main, checked 2026-12-23): `serve --model` takes a
+  local `.pte`/`.ptn` file or a directory (cli.py), `--tokenizer DIR` overrides the
+  tokenizer folder (cli.py), and the DFlash draft / vision encoder resolve from
+  config keys `dflash_draft` / `native_vision_ptn` (glimmer.py). The pull cache
+  location itself is still unmeasured: download.py resolves snapshots via
+  HF-style `scan_cache_dir`, so measure the landing dir in a throwaway
+  container-with-volume before relying on route 2.
