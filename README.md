@@ -44,8 +44,13 @@ docker build -f .devops/muse-inference-rocm.Dockerfile \
 ```
 
 `ROCM_DEVICE_ARCHS` installs one AMD `rocm-sdk-device-<arch>` wheel package per
-entry (kernels per GPU arch, ~1.6 GB each). Default covers the RX 7900 XTX
-(gfx1100) and MI300X/MI325X (gfx942).
+entry (kernels per GPU arch, ~1.6 GB each), **comma-separated** (this BuildKit
+truncates space-containing ARG defaults at the first space). Default covers the
+RX 7900 XTX (gfx1100) and MI300X/MI325X (gfx942).
+
+Base image defaults to **Ubuntu 26.04** (python 3.14, glibc 2.43 — both above
+the upstream floors of python 3.11 / glibc 2.34; upstream recommends no specific
+OS). The 24.04-verified build is retained as tag `:0.1.0rc7-u2404` as a fallback.
 
 ## Run (NOT done yet — deploy gate)
 

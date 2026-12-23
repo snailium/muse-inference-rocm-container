@@ -8,12 +8,15 @@
 #    ("AMD's ROCm runtime packages installed for the same Python" first).
 #  - MP4 video = private FFmpeg 8.0.4 shared libs bundled in the wheel.
 
-ARG BASE_IMAGE=docker.io/library/ubuntu:24.04
+ARG BASE_IMAGE=docker.io/library/ubuntu:26.04
 ARG ROCM_SDK_VERSION=10.2.0
 ARG MUSE_VERSION=0.1.0rc7
 ARG MUSE_ROCM_WHEEL_SHA256=7f360e28d7d145bf1393e78abe6f02a0098b5ac18a89dbc31d3503cae2e6384b
-# one rocm-sdk-device-<arch> wheel per entry (GPU kernel packs, ~1.6 GB each)
-ARG ROCM_DEVICE_ARCHS=gfx1100 gfx942
+# one rocm-sdk-device-<arch> wheel per entry (GPU kernel packs, ~1.6 GB each).
+# COMMA-separated on purpose: this BuildKit truncates ARG defaults at the
+# first space (verified 2026-12-22 with a minimal probe), so a space-separated
+# default would silently drop every arch after the first.
+ARG ROCM_DEVICE_ARCHS=gfx1100,gfx942
 
 FROM ${BASE_IMAGE}
 

@@ -17,6 +17,8 @@ set -eu
 : "${MUSE_VERSION:=0.1.0rc7}"
 : "${MUSE_ROCM_WHEEL_SHA256:?set MUSE_ROCM_WHEEL_SHA256 from upstream SHA256SUMS}"
 : "${ROCM_DEVICE_ARCHS:=gfx1100}"
+# accept comma-separated lists (Dockerfile ARGs cannot carry spaces here)
+ROCM_DEVICE_ARCHS=$(printf '%s' "$ROCM_DEVICE_ARCHS" | tr ',' ' ')
 
 HW=/opt/wheelhouse
 mkdir -p "$HW"

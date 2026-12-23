@@ -13,6 +13,13 @@
   workflows grep for docker|ghcr|oci|container: zero hits).
 - ghcr.io `meta-models/muse-inference`: DENIED (repo absent); Docker Hub
   `meta-models/muse-inference`: "object not found". **No official image.**
+- Upstream recommends **no specific OS**: docs/rocm.md and README only state
+  x86-64 Linux with glibc 2.34+ and Python 3.11+ (README's `uv venv --python 3.12`
+  is an example, not a floor). This project verified both Ubuntu 24.04 (py 3.12,
+  glibc 2.39) and 26.04 (py 3.14.4, glibc 2.43) end-to-end through the build
+  gates; 26.04 is the default. Note the README's ROCm section tells users to
+  download **10.0.0** rocm-sdk wheels, but the AMD index carries linux wheels
+  only from 10.1.0 — upstream's own instruction is stale against its index.
 
 ## Runtime requirements (upstream docs/rocm.md)
 
