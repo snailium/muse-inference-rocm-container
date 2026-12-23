@@ -17,9 +17,7 @@
   x86-64 Linux with glibc 2.34+ and Python 3.11+ (README's `uv venv --python 3.12`
   is an example, not a floor). This project verified both Ubuntu 24.04 (py 3.12,
   glibc 2.39) and 26.04 (py 3.14.4, glibc 2.43) end-to-end through the build
-  gates; 26.04 is the default. Note the README's ROCm section tells users to
-  download **10.0.0** rocm-sdk wheels, but the AMD index carries linux wheels
-  only from 10.1.0 — upstream's own instruction is stale against its index.
+  gates; 26.04 is the default.
 
 ## Runtime requirements (upstream docs/rocm.md)
 
@@ -33,12 +31,16 @@
 - AMD wheel index: https://stable.repo.amd.com/rocm/whl-next/ (device pack
   ~1.6 GB for gfx942). Index quirks verified 2026-12-22: package pages
   301-redirect to `/rocm/<product>/whl-next/<pkg>/` (curl needs `-L`); linux
-  wheels are named `*-linux_x86_64.whl` (not manylinux); **10.0.0 has win_amd64
-  only — linux wheels start at 10.1.0**. This project pins `ROCM_SDK_VERSION=10.2.0`
-  for core/libraries/device packs while the muse wheel stays `+rocm10.0`, and the
-  install script gates on the presence of `libamdhip64.so.7`, `libhipblas.so.3`,
-  `librocblas.so.5` inside the venv so an ABI mismatch fails the build loudly
-  instead of letting serve() fall back silently.
+  wheels are named `*-linux_x86_64.whl` (not manylinux). **Correction
+  (2026-12-23):** the earlier note that 10.0.0 was win_amd64-only came from a
+  truncated page listing; `rocm-sdk-core`, `rocm-sdk-libraries`,
+  `rocm-sdk-devel` and `rocm` **10.0.0 are all available for Linux x86-64 and
+  were used to build the patched worker from source**. This project pins
+  `ROCM_SDK_VERSION=10.2.0` for the runtime core/libraries/device packs while the
+  muse wheel stays `+rocm10.0`, and the install script gates on the presence of
+  `libamdhip64.so.7`, `libhipblas.so.3`, `librocblas.so.5` inside the venv so an
+  ABI mismatch fails the build loudly instead of letting serve() fall back
+  silently.
 
 ## GPU support matrix (upstream claims)
 
@@ -78,3 +80,35 @@
   location itself is still unmeasured: download.py resolves snapshots via
   HF-style `scan_cache_dir`, so measure the landing dir in a throwaway
   container-with-volume before relying on route 2.
+
+## KV cache ceiling on 24 GB (measured 2026-12-23)
+
+Full write-up and evidence: `benchmark/2026-12-23-muse-rocm-xtx/KV-CEILING-EXPERIMENTS.md`.
+
+- Stock rc7 full stack (vision + DFlash + `--native-kv-storage q4_1`, concurrency
+  1) stops at **32,768 rows** with `device_memory_exhausted`. `--prefix-cache-entries 0`
+  does not move this ceiling.
+- Reason (pinned ExecuTorch `3c0b0e2a`): the batching path (`GgmlCellCache`) gives
+  every layer flat rows (the 39 windowed-2048 layers are not ringed), and only
+  the 13 full-attention layers are Q4_1 → 44,096 B/token. Growth doubles and
+  reallocates while the old storage is still alive, with headroom = compute
+  buffer peak + 512 MiB.
+- Worker-only `--offgraph_initial_capacity=131072` (wrapper script) pre-sizes the
+  pool. With vision and **`--no-dflash`**, the stock engine served a 129,943-token
+  prompt (200 in 349 s). With DFlash on, the full stack fails at startup
+  (persistent draft allocation OOM); DFlash + no vision starts and served a
+  40,153-token prompt.
+- Engine patch (prototype): make the 39 windowed layers Q4_1 too
+  (`backend_factory.cpp`: `layer_storage.assign(geometry->layers.size(), *kv_storage)`).
+  KV drops to 16,640 B/token. Alone this raises the ceiling only to ~65,536 rows
+  (growth transient). Combined with `--offgraph_initial_capacity=131072`, the
+  full stack (vision + DFlash loaded) serves a 129,943-token prompt (200 in 349 s)
+  and passes the V1 vision check. Caveat: at 130K the DFlash draft's own cache
+  cannot grow (`NativeDFlashDrafter: observe failed`), so speculation falls back
+  to 0 proposed tokens; short contexts still use DFlash normally.
+- Resulting images: `muse-inference-rocm:0.1.0rc7-kvq4` (patched payload) and
+  `muse-inference-rocm:0.1.0rc7-kvq4-init128k` (patched payload + wrapper).
+- The true SWA-ring fix belongs in ExecuTorch's batched `GgmlCellCache` (the
+  single-sequence `GgmlSequenceCache` already rings windowed layers, but cell
+  cache intentionally stores every cell and masks to the window); the
+  quantization patch is a prototype with that design limitation documented.

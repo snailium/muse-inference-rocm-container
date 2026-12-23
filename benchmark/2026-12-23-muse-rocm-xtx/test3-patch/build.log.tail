@@ -1,0 +1,33 @@
+[ 97%] Building CXX object executorch/extension/llm/serving/CMakeFiles/extension_llm_serving.dir/serving_runtime.cpp.o
+[ 97%] Building CXX object executorch/extension/llm/runner/CMakeFiles/extension_llm_runner.dir/text_decoder_runner.cpp.o
+[ 97%] Building CXX object executorch/extension/llm/runner/CMakeFiles/extension_llm_runner.dir/text_llm_runner.cpp.o
+[ 97%] Building CXX object examples/models/muse-glimmer-batching/CMakeFiles/muse_glimmer_batching_preparation.dir/runtime/prompt_preparation.cpp.o
+[ 97%] Building CXX object examples/models/muse-glimmer-batching/CMakeFiles/muse_glimmer_batching_preparation.dir/runtime/embedding_materializer.cpp.o
+[ 97%] Building CXX object executorch/extension/llm/runner/CMakeFiles/extension_llm_runner.dir/llm_runner_helper.cpp.o
+[ 97%] Building CXX object executorch/extension/llm/runner/CMakeFiles/extension_llm_runner.dir/multimodal_runner.cpp.o
+[ 97%] Building CXX object executorch/extension/llm/runner/CMakeFiles/extension_llm_runner.dir/text_prefiller.cpp.o
+[ 97%] Building CXX object executorch/extension/llm/runner/CMakeFiles/extension_llm_runner.dir/__/__/__/__/sources/3c0b0e2a0cee5d5915c3f3c3ab3261b74d01d574-0e0ed04f373300958ef8deb4fda447e774f9c1f5f4db3a73239ef79a307853f9/executorch/extension/llm/sampler/sampler.cpp.o
+[ 98%] Linking CXX static library libextension_llm_runner.a
+[ 98%] Built target extension_llm_runner
+[ 98%] Linking CXX static library libmuse_glimmer_batching_preparation.a
+[ 98%] Built target muse_glimmer_batching_preparation
+[ 98%] Linking CXX static library libextension_llm_serving.a
+[ 98%] Built target extension_llm_serving
+[ 98%] Building CXX object examples/models/muse-glimmer-batching/CMakeFiles/muse_glimmer_batching_transport.dir/__/__/__/sources/3c0b0e2a0cee5d5915c3f3c3ab3261b74d01d574-0e0ed04f373300958ef8deb4fda447e774f9c1f5f4db3a73239ef79a307853f9/executorch/examples/llm_server/cpp/multiplexed_worker.cpp.o
+[ 98%] Building CXX object examples/models/muse-glimmer-batching/CMakeFiles/muse_glimmer_batching_runtime.dir/runtime/engine/native_vision_bridge.cpp.o
+[ 98%] Building CXX object examples/models/muse-glimmer-batching/CMakeFiles/muse_glimmer_batching_runtime.dir/runtime/backend_factory.cpp.o
+[ 98%] Building CXX object examples/models/muse-glimmer-batching/CMakeFiles/muse_glimmer_batching_runtime.dir/runtime/engine/native_vision_inputs.cpp.o
+[ 98%] Building CXX object examples/models/muse-glimmer-batching/CMakeFiles/muse_glimmer_batching_runtime.dir/runtime/engine/native_vision_encoder.cpp.o
+[ 98%] Building CXX object examples/models/muse-glimmer-batching/CMakeFiles/muse_glimmer_batching_runtime.dir/runtime/model_embeddings.cpp.o
+[ 98%] Building CXX object examples/models/muse-glimmer-batching/CMakeFiles/muse_glimmer_batching_runtime.dir/runtime/runners/batching_bootstrap.cpp.o
+[ 98%] Linking CXX static library libmuse_glimmer_batching_runtime.a
+[ 98%] Built target muse_glimmer_batching_runtime
+[100%] Linking CXX static library libmuse_glimmer_batching_transport.a
+[100%] Built target muse_glimmer_batching_transport
+[100%] Building CXX object examples/models/muse-glimmer-batching/CMakeFiles/muse_glimmer_batching_worker.dir/runtime/runners/muse_glimmer_batching_worker.cpp.o
+[100%] Linking CXX executable muse_glimmer_batching_worker
+[100%] Built target muse_glimmer_batching_worker
+Packaged Linux runtime from ExecuTorch 3c0b0e2a0cee5d5915c3f3c3ab3261b74d01d574
+===
+2513:[100%] Built target muse_glimmer_batching_worker
+2514:Packaged Linux runtime from ExecuTorch 3c0b0e2a0cee5d5915c3f3c3ab3261b74d01d574

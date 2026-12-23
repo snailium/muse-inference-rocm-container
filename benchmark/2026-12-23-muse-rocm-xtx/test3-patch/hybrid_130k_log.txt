@@ -1,0 +1,17 @@
+Warning: Permanently added '192.168.111.101' (ED25519) to the list of known hosts.
+used=24656650240 free=1096376320
+Muse Glimmer native: dflash2 drafts 15 tokens a step
+ggml_cuda_init: found 1 ROCm devices (Total VRAM: 24560 MiB):
+  Device 0: AMD Radeon RX 7900 XTX, gfx1100 (0x1100), VMM: no, Wave Size: 32, VRAM: 24560 MiB
+load_backend: loaded ROCm backend from /opt/venv/lib/python3.14/site-packages/muse_inference/_native/libggml-hip.so
+load_backend: loaded CPU backend from /opt/venv/lib/python3.14/site-packages/muse_inference/_native/libggml-cpu-haswell.so
+I 00:00:00.806043 executorch:GgmlCache.cpp:96] ggml cache: 52 of 52 layers store packed quantized K/V, 0 store emulated quantized K/V in kv_dtype (no memory saving)
+I 00:00:12.128158 executorch:NativeDFlashExecutor.cpp:442] dflash: the draft shares 2 of 2 paired constants with the base; 0 bytes held as its own copies
+Muse Glimmer native: dflash: the draft shares 2/2 constants (0.0 MB as its own copies)
+INFO:     Application startup complete.
+speculative stats: session 1 greedy proposed 75 accepted 22 verifies 5; totals proposed 75 accepted 22 verifies 5
+INFO:     172.17.0.1:55958 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+I 00:01:30.082749 executorch:GgmlCache.cpp:451] ggml cache: growing K/V storage to 34560 rows instead of 65536, to keep 619397632 bytes free
+E 00:01:32.899440 executorch:NativeDFlashDrafter.cpp:272] NativeDFlashDrafter: observe failed: ggml cache: growing K/V storage to 34695 rows takes 710553600 of the device's 1290010624 free bytes, leaving less than the 61
+speculative stats: session 2 greedy proposed 0 accepted 0 verifies 0; totals proposed 75 accepted 22 verifies 5
+INFO:     127.0.0.1:49402 - "POST /v1/chat/completions HTTP/1.1" 200 OK

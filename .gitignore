@@ -1,3 +1,4 @@
 *.log
 wheelhouse/
 .DS_Store
+benchmark/**/dsh-home/

@@ -88,3 +88,23 @@ What would change the decision:
 - `sessions/` — A1–A3 dsh sessions in both forms (`.jsonl.zstd` byte-exact + decompressed), secret-scanned clean
 - `a1_run.log`, `a2_run.log`, `a3_run.log`, `smoke.log` — harness stdout
 - `skill/SKILL.md` + `prompts.json` — pinned skill copy and run-time prompt extraction
+
+## Addendum (2026-12-23, later same day): KV ceiling work
+
+The results above were measured on the stock `muse-inference-rocm:0.1.0rc7` image
+with the default incremental KV growth. Subsequent experiments (separate document
+`KV-CEILING-EXPERIMENTS.md`) showed:
+
+- `--prefix-cache-entries 0` does not move the 32,768-row ceiling.
+- `--offgraph_initial_capacity=131072` (worker wrapper) with `--no-dflash` lets the
+  stock engine serve a 129,943-token prompt; full stack + initial capacity fails
+  startup.
+- A prototype engine patch (Q4_1 KV on all 52 layers instead of only 13) alone
+  moves the ceiling to ~65,536 rows; patch + initial capacity serves 129,943 prompt
+  tokens with the full stack loaded (image `muse-inference-rocm:0.1.0rc7-kvq4-init128k`).
+  At 128K the DFlash draft's own cache cannot grow, so spec decoding falls back;
+  short contexts use DFlash normally.
+
+These changed capacity, not the other backend findings (thinking-off no-op, no
+usage in streams, callable tool-parser fragility). The agent tasks A1–A3 have not
+been rerun on the patched image yet.

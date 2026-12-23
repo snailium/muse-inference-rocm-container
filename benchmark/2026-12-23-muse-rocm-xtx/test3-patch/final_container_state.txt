@@ -1,0 +1,27 @@
+Warning: Permanently added '192.168.111.101' (ED25519) to the list of known hosts.
+WARNING: Error parsing config file (/home/gwang/.docker/config.json): read /home/gwang/.docker/config.json: is a directory
+muse-rocm-smoke muse-inference-rocm:0.1.0rc7-kvq4-init128k Up 2 minutes 0.0.0.0:18080->8000/tcp, [::]:18080->8000/tcp
+===
+I tokenizers:re2_regex.cpp:27] Re2 failed to compile regex: ([^\r\n\p{L}\p{N}]?[\p{Lu}\p{Lt}\p{Lm}\p{Lo}\p{M}]*[\p{Ll}\p{Lm}\p{Lo}\p{M}]+(?i:'s|'t|'re|'ve|'m|'ll|'d)?|[^\r\n\p{L}\p{N}]?[\p{Lu}\p{Lt}\p{Lm}\p{Lo}\p{M}]+[\p{Ll}\p{Lm}\p{Lo}\p{M}]*(?i:'s|'t|'re|'ve|'m|'ll|'d)?|\p{N}{1,3}| $
+I tokenizers:regex_lookahead.cpp:26] Creating PCRE2 regex
+Muse Glimmer native: vision encodes up to 4096 patches an image, the least of the vision PTN's bound, --max_vision_patches=4096 and 4096
+Muse Glimmer native: q4_1 KV on 52 of 52 layers (patched: windowed layers included)
+Muse Glimmer native: dflash2 drafts 15 tokens a step
+ggml_cuda_init: found 1 ROCm devices (Total VRAM: 24560 MiB):
+  Device 0: AMD Radeon RX 7900 XTX, gfx1100 (0x1100), VMM: no, Wave Size: 32, VRAM: 24560 MiB
+load_backend: loaded ROCm backend from /opt/venv/lib/python3.14/site-packages/muse_inference/_native/libggml-hip.so
+load_backend: loaded CPU backend from /opt/venv/lib/python3.14/site-packages/muse_inference/_native/libggml-cpu-haswell.so
+I 00:00:00.810586 executorch:GgmlCache.cpp:96] ggml cache: 52 of 52 layers store packed quantized K/V, 0 store emulated quantized K/V in kv_dtype (no memory saving)
+I 00:00:12.092177 executorch:NativeDFlashExecutor.cpp:442] dflash: the draft shares 2 of 2 paired constants with the base; 0 bytes held as its own copies
+Muse Glimmer native: dflash: the draft shares 2/2 constants (0.0 MB as its own copies)
+INFO:     Application startup complete.
+speculative stats: session 1 greedy proposed 60 accepted 23 verifies 4; totals proposed 60 accepted 23 verifies 4
+INFO:     172.17.0.1:35454 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+===
+WARNING: Error parsing config file (/home/gwang/.docker/config.json): read /home/gwang/.docker/config.json: is a directory
+sha256:4723a34b367d56ba7eaea4ed0d5f02d3b114a90fd589b825fd775e6064fdd920 1303310898
+WARNING: Error parsing config file (/home/gwang/.docker/config.json): read /home/gwang/.docker/config.json: is a directory
+sha256:aa5275c9e2c7aa0c4e94fe0c698071b5e1b44208b13eb8cf7e684fb532cd0b2c 1298405954
+===
+vram used=23879401472 free=1873625088
+health:200

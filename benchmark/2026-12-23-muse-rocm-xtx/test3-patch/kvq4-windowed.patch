@@ -1,0 +1,28 @@
+diff --git a/examples/models/muse-glimmer/runtime/backend_factory.cpp b/examples/models/muse-glimmer/runtime/backend_factory.cpp
+index a31bef1..dec5c6f 100644
+--- a/examples/models/muse-glimmer/runtime/backend_factory.cpp
++++ b/examples/models/muse-glimmer/runtime/backend_factory.cpp
+@@ -234,8 +234,12 @@ runtime::Result<MuseGlimmerBackend> create_native_backend(
+             cache::kv_storage_traits(*config.kv_storage)->name + ": " +
+             config.model_path + " attends no off-graph KV cache to store it");
+       }
+-      layer_storage =
+-          cache::full_attention_storage(*geometry, *config.kv_storage);
++      // Prototype: store KV in the configured quantized format on windowed
++      // layers too (39 of 52), not only the 13 full-attention layers. Their
++      // attention masks still narrow to the window; only precision changes.
++      // Per-token KV drops from ~44 KB to ~16.6 KB, which is what lets a
++      // 131,072-row cache fit beside the full weights on a 24 GB card.
++      layer_storage.assign(geometry->layers.size(), *config.kv_storage);
+     }
+     if (!config.native_vision_path.empty()) {
+       check_multimodal_base(package, program);
+@@ -274,7 +278,7 @@ runtime::Result<MuseGlimmerBackend> create_native_backend(
+         layer_storage.begin(), layer_storage.end(), *config.kv_storage);
+     std::fprintf(
+         stderr,
+-        "Muse Glimmer native: %s KV on %zd of %zu layers (full attention)\n",
++        "Muse Glimmer native: %s KV on %zd of %zu layers (patched: windowed layers included)\n",
+         cache::kv_storage_traits(*config.kv_storage)->name,
+         static_cast<ssize_t>(quantized),
+         layer_storage.size());

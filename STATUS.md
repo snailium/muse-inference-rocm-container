@@ -5,11 +5,11 @@
 | Image definition | `.devops/muse-inference-rocm.Dockerfile` (ubuntu 24.04 + venv + ROCm 10.0 sdk wheels + muse rc7 rocm wheel) |
 | Wheel pin | `muse_inference-0.1.0rc7+rocm10.0` from GitHub Releases tag `v0.1.0rc7`, sha256 `7f360e28…e6384b` (verified against upstream SHA256SUMS 2026-12-22) |
 | Device kernels | ARG `ROCM_DEVICE_ARCHS`, default `gfx1100` only (XTX on .101); gfx942 pack dropped as dead weight (no CDNA 3 card on the box), restorable via build-arg |
-| ROCm sdk wheels | pinned `10.2.0` (index has linux wheels only from 10.1.0; 10.0.0 is win-only); soname gate in install script proves `libamdhip64.so.7`/`libhipblas.so.3`/`librocblas.so.5` present |
-| Base image | **Ubuntu 26.04 default** (python 3.14.4, glibc 2.43; gates passed incl. import under 3.14). 24.04-verified build kept as tag `:0.1.0rc7-u2404`. Upstream recommends no OS (floors: glibc 2.34, py 3.11) |
+| ROCm sdk wheels | runtime pinned `10.2.0` (10.0.0/10.1.0/10.2.0 all have Linux wheels; corrected 2026-12-23 — the earlier win-only claim came from a truncated index page); soname gate in install script proves `libamdhip64.so.7`/`libhipblas.so.3`/`librocblas.so.5` present. Source build used `rocm-sdk-{core,libraries,devel}==10.0.0` |
+| Base image | **Ubuntu 26.04 default** (python 3.14.4, glibc 2.43; gates passed incl. import under 3.14). Upstream recommends no OS (floors: glibc 2.34, py 3.11). The `:0.1.0rc7-u2404` fallback image was removed 2026-12-23 to free disk for the ExecuTorch source build; rebuildable from `.devops/muse-inference-rocm.Dockerfile` with `BASE_IMAGE=docker.io/library/ubuntu:24.04` |
 | ARG quirk | this BuildKit truncates space-containing ARG defaults at first space (probe-verified); `ROCM_DEVICE_ARCHS` is comma-separated for that reason |
-| Build | **DONE 2026-12-22** on .101: `muse-inference-rocm:0.1.0rc7` (id 0f6c22dfba1c, 10.9 GB); soname gate passed; log `/home/gwang/mi-build.log` |
-| Deploy | **NOT deployed** — compose gated behind `profiles: ["deploy"]`; no Portainer stack; container never started |
+| Build | **DONE** on .101: `muse-inference-rocm:0.1.0rc7` (slim gfx1100 build, 6.13 GB; soname gate passed). Prototype images built 2026-12-23 from source: `muse-inference-rocm:0.1.0rc7-kvq4` and `muse-inference-rocm:0.1.0rc7-kvq4-init128k` |
+| Deploy | **No compose/Portainer deployment** (compose service still gated behind `profiles: ["deploy"]`). Standalone test container `muse-rocm-smoke` runs on .101 port 18080 (currently from `:0.1.0rc7-kvq4-init128k`) |
 | Model pull | runtime step, not in image (~19.8 GB) |
 
 ## Smoke test (2026-12-23, XTX / gfx1100)
@@ -34,3 +34,21 @@ to rule out silent CPU fallback.
 Full battery (T1/T2 + A1-A3 + V1-V3) run 2026-12-23 on XTX/gfx1100: see
 `benchmark/2026-12-23-muse-rocm-xtx/REPORT.md`. Headline: not promotable as agent backend on 24 GB
 (KV ceiling ~32.7k rows vs harness baseline prompt); viable as single-shot endpoint (T2/V1 pass).
+
+## KV ceiling experiments (2026-12-23)
+
+See `benchmark/2026-12-23-muse-rocm-xtx/KV-CEILING-EXPERIMENTS.md`. Summary:
+
+- Test 1 `--prefix-cache-entries 0`: ceiling unchanged at 32,768 rows.
+- Test 2 `--offgraph_initial_capacity=131072` wrapper: with **no DFlash** + vision,
+  a 129,943-token prompt succeeded on the stock engine; full stack (vision +
+  DFlash) fails startup; DFlash + no vision starts and served 40,153 tokens.
+- Test 3 prototype patch (all 52 layers Q4_1 instead of only 13): alone ceiling
+  ~65,536 rows; **combined with test 2** the full stack served a 129,943-token
+  prompt (200, total 129,947) and passed the V1 vision check. At 130K the DFlash
+  draft cache cannot grow (speculation falls back to 0 proposals); short contexts
+  keep DFlash.
+- Current container: `muse-rocm-smoke` from `muse-inference-rocm:0.1.0rc7-kvq4-init128k`,
+  full config (`smoke-config.toml` + `--native-kv-storage q4_1` in config,
+  `--concurrency 1 --prefix-cache-entries 0`), port 18080, idle ~23.69 GB used
+  (131,072-row pool preallocated).

@@ -1,0 +1,73 @@
+THIRD_PARTY_NOTICES libggml-base.so.1 libggml-cpu-alderlake.so libggml-cpu-cannonlake.so libggml-cpu-cascadelake.so libggml-cpu-cooperlake.so libggml-cpu-haswell.so libggml-cpu-icelake.so libggml-cpu-ivybridge.so libggml-cpu-piledriver.so libggml-cpu-sandybridge.so libggml-cpu-sapphirerapids.so libggml-cpu-skylakex.so libggml-cpu-sse42.so libggml-cpu-x64.so libggml-cpu-zen4.so libggml-hip.so libggml.so.1 libz.so.1 muse_glimmer_batching_worker 
+      load weight-only quantized weights as F32 and run their matmuls without
+      activation quantization) type: bool default: false
+    -native_device (Native ggml device: cpu, gpu[:index], or a backend selector
+      such as cuda:0 or rocm:0) type: string default: "cpu"
+    -native_f32_attention_kv_for_testing (Native backend, testing only: require
+      F32 off-graph attention inputs (ggml CPU with an FP32 cache)) type: bool
+      default: false
+    -native_kv_dtype (Native backend KV cache: auto (fp16 on a GPU, fp32 on the
+      CPU), fp32 or fp16. An explicit fp32 on a GPU stores F32, which flash
+      attention reads as F16: twice the memory, the same output) type: string
+      default: "auto"
+    -native_list_devices (Native backend: print ggml's devices, and why any
+      backend has none, as one JSON line, then exit; the status is nonzero
+      without a CPU device) type: bool default: false
+    -native_vision_ptn (Native image encoder PTN (optional).) type: string
+      default: ""
+    -pos_embed_path (Optional vision positional table path) type: string
+      default: ""
+    -prefix_cache_entries (Text/image prefix snapshots; zero disables)
+      type: int32 default: 0
+    -prefix_capture_slots (Transient capture rows; 0: size automatically from
+      session/request limits) type: int32 default: 0
+    -prefix_checkpoint_interval (Periodic checkpoint interval in tokens; 0
+      disables periodic capture.) type: int32 default: 0
+    -prefix_checkpoint_prompt_end (Prompt ends to capture, best effort: initial
+      (requests that create a session) or every (every request)) type: string
+      default: "initial"
+    -pte (Muse Glimmer off-graph program) type: string default: ""
+    -tokenizer (Matching Hugging Face tokenizer JSON) type: string default: ""
+
+  Flags from d8dc9560b8c4fa11/sources/3c0b0e2a0cee5d5915c3f3c3ab3261b74d01d574/executorch/examples/models/muse-glimmer/runtime/runners/muse_glimmer_batching_worker.cpp:
+    -offgraph_initial_capacity (Native target KV rows reserved at startup: -1
+      (default) starts at up to 512 rows and grows on demand; positive N
+      reserves up to N rows and uses more device memory up front. Capacity is
+      resident sessions times context length. Zero and values below -1 are
+      invalid.) type: int32 default: -1
+
+
+
+  Flags from d8dc9560b8c4fa11/sources/3c0b0e2a0cee5d5915c3f3c3ab3261b74d01d574/executorch/third-party/gflags/src/gflags.cc:
+    -flagfile (load flags from file) type: string default: ""
+    -fromenv (set flags from the environment [use 'export FLAGS_flag1=value'])
+      type: string default: ""
+    -tryfromenv (set flags from the environment if present) type: string
+      default: ""
+    -undefok (comma-separated list of flag names that it is okay to specify on
+      the command line even if the program does not define a flag with that
+      name.  IMPORTANT: flags in this list that have arguments MUST use the
+      flag=value format) type: string default: ""
+
+  Flags from d8dc9560b8c4fa11/sources/3c0b0e2a0cee5d5915c3f3c3ab3261b74d01d574/executorch/third-party/gflags/src/gflags_completions.cc:
+    -tab_completion_columns (Number of columns to use in output for tab
+      completion) type: int32 default: 80
+    -tab_completion_word (If non-empty, HandleCommandLineCompletions() will
+      hijack the process and attempt to do bash-style command line flag
+      completion on this value.) type: string default: ""
+
+  Flags from d8dc9560b8c4fa11/sources/3c0b0e2a0cee5d5915c3f3c3ab3261b74d01d574/executorch/third-party/gflags/src/gflags_reporting.cc:
+    -help (show help on all flags [tip: all flags can have two dashes])
+      type: bool default: false currently: true
+    -helpfull (show help on all flags -- same as -help) type: bool
+      default: false
+    -helpmatch (show help on modules whose name contains the specified substr)
+      type: string default: ""
+    -helpon (show help on the modules named by this flag value) type: string
+      default: ""
+    -helppackage (show help on all modules in the main package) type: bool
+      default: false
+    -helpshort (show help on only the main module for this program) type: bool
+      default: false
+    -helpxml (produce an xml version of help) type: bool default: false
+    -version (show version and build info and exit) type: bool default: false

@@ -5,8 +5,10 @@
 Glimmer 1.5 native-int4 export (including the dedicated MP4 video decoder) can run
 on AMD GPUs in a container on the homelab.
 
-**Status: BUILD-ONLY.** The image is built and kept ready; it is deliberately NOT
-deployed (no `docker compose up`, no Portainer stack). See `STATUS.md`.
+**Status: build + standalone test container only.** The compose service is
+deliberately NOT deployed (gated behind the `deploy` profile, no Portainer
+stack); a standalone test container (`muse-rocm-smoke`) runs on .101:18080.
+See `STATUS.md` and `benchmark/2026-12-23-muse-rocm-xtx/`.
 
 ## Why this project exists
 
@@ -28,6 +30,7 @@ deployed (no `docker compose up`, no Portainer stack). See `STATUS.md`.
 .devops/muse-inference-rocm.Dockerfile   image definition (venv + ROCm sdk wheels + muse wheel)
 scripts/install-muse-rocm.sh             wheel-house download + sha256 verify + venv install
 scripts/build-rocm-image.sh              docker build wrapper
+scripts/worker-initial-capacity-wrapper.sh  prototype worker wrapper (KV pool pre-sizing)
 docker-compose.yml                       deploy-ready service, gated behind profile "deploy"
 docs/ROCM-PLATFORM-NOTES.md              upstream platform matrix + gotchas (evidence)
 ```
@@ -52,7 +55,9 @@ validated MI300X/MI325X (gfx942) pack is NOT in the default; add it back with
 
 Base image defaults to **Ubuntu 26.04** (python 3.14, glibc 2.43 — both above
 the upstream floors of python 3.11 / glibc 2.34; upstream recommends no specific
-OS). The 24.04-verified build is retained as tag `:0.1.0rc7-u2404` as a fallback.
+OS). A 24.04-verified build existed earlier as `:0.1.0rc7-u2404`; that image was
+removed on 2026-12-23 to free disk for the ExecuTorch source build and can be
+rebuilt from this Dockerfile with `BASE_IMAGE=docker.io/library/ubuntu:24.04`.
 
 ## Run (NOT done yet — deploy gate)
 
@@ -80,6 +85,37 @@ Two deployment routes for the model artifacts (the image NEVER contains them):
    the pull persists across container recreation. NOTE: the pull cache location
    is still unmeasured (download.py uses HF-style `scan_cache_dir`); measure it
    in the throwaway container before relying on this route.
+
+## 128K KV prototype on a 24 GB XTX
+
+Stock rc7 on this card has a ~32.7k-token KV ceiling (`device_memory_exhausted`).
+The prototype image `muse-inference-rocm:0.1.0rc7-kvq4-init128k` combines:
+
+- a source-built ExecuTorch worker with Q4_1 KV on **all 52 layers** (the 39
+  windowed-2048 layers previously stayed FP16; see
+  `benchmark/2026-12-23-muse-rocm-xtx/test3-patch/kvq4-windowed.patch`), and
+- a worker wrapper that passes `--offgraph_initial_capacity=131072` so the pool
+  is pre-sized instead of hitting the geometric-growth reallocation cliff.
+
+```bash
+docker run -d --name muse-rocm-smoke \
+  --device /dev/kfd --device /dev/dri/renderD129 \
+  -v /models:/models:ro -p 18080:8000 \
+  muse-inference-rocm:0.1.0rc7-kvq4-init128k serve \
+  --native-device gpu \
+  --model /models/muse-glimmer-1.5-native/model.ptn \
+  --host 0.0.0.0 --port 8000 \
+  --config /models/muse-glimmer-1.5-native/smoke-config.toml \
+  --native-dflash-stats --concurrency 1 --prefix-cache-entries 0
+```
+
+Measured: full stack starts (idle ~23.69 GB VRAM), a 129,943-token prompt
+returns HTTP 200 (total 129,947; 349 s), and the V1 image task still passes.
+At that length the DFlash draft's own cache cannot grow, so speculative decoding
+falls back to non-DFlash for 128K requests; short contexts keep DFlash. Details,
+all numbers and the simpler stock alternatives (e.g. stock + initial capacity
+with `--no-dflash`, which also serves 129,943 tokens) are in
+`benchmark/2026-12-23-muse-rocm-xtx/KV-CEILING-EXPERIMENTS.md`.
 
 ## Upstream references
 
