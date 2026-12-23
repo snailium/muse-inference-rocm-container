@@ -28,9 +28,16 @@ python3 -m venv /opt/venv
 INDEX=https://stable.repo.amd.com/rocm/whl-next
 fetch_pkg() {
     pkg=$1
-    url=$(curl -fsSL "$INDEX/$pkg/" | grep -o 'href="[^"]*"' | sed 's/href="//;s/"$//' | \
-          grep -F "${pkg//-/_}-${ROCM_SDK_VERSION}-" | grep linux_x86_64 | head -1)
-    [ -n "$url" ] || { echo "FATAL: no $pkg $ROCM_SDK_VERSION linux wheel at $INDEX" >&2; exit 1; }
+    # package pages 301-redirect; hrefs are relative to the FINAL url, so
+    # resolve the effective url first and join (bare hrefs are not fetchable).
+    eff=$(curl -fsSL -o /dev/null -w '%{url_effective}' "$INDEX/$pkg/")
+    href=$(curl -fsSL "$INDEX/$pkg/" | grep -o 'href="[^"]*"' | sed 's/href="//;s/"$//' | \
+           grep -F "${pkg//-/_}-${ROCM_SDK_VERSION}-" | grep linux_x86_64 | head -1)
+    [ -n "$href" ] || { echo "FATAL: no $pkg $ROCM_SDK_VERSION linux wheel at $INDEX" >&2; exit 1; }
+    case "$href" in
+        http*) url=$href ;;
+        *)     url="${eff%/*}/$href" ;;
+    esac
     curl -fsSL -o "$HW/$(basename "$url")" "$url"
 }
 for pkg in rocm-sdk-core rocm-sdk-libraries; do
