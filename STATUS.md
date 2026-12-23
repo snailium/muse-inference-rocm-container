@@ -12,6 +12,18 @@
 | Deploy | **NOT deployed** — compose gated behind `profiles: ["deploy"]`; no Portainer stack; container never started |
 | Model pull | runtime step, not in image (~19.8 GB) |
 
+## Smoke test (2026-12-23, XTX / gfx1100)
+
+| Item | Result |
+|---|---|
+| Container | `muse-rocm-smoke` on .101, host port **18080** -> 8000, `--device /dev/kfd --device /dev/dri/renderD129` (XTX), `/models:/models:ro` |
+| Model | `.ptn` pulled via `HF_HOME=/models/hf-cache` (repo `meta-models/Muse-Glimmer-1.5-30B-ExecuTorch`, native-int4, 3 files); flat symlink dir `/models/muse-glimmer-1.5-native/`; `serve --model .../model.ptn` picks up sibling `dflash2.ptn` via DFLASH_DRAFTS fallback, zero config |
+| Engine init | "AMD Radeon RX 7900 XTX, gfx1100, VRAM 24560 MiB"; ROCm backend from venv sdk wheels (`libggml-hip.so`); dflash draft shares 2/2 constants |
+| VRAM | 19.1 GB used by the model (baseline 36 MB) — on-GPU confirmed, no CPU fallback |
+| Auth | **no API key required** on this build (launch.py's `muse-inference` literal is for its bundled clients, not the server) |
+| Chat smoke | `content: 'PONG'`, `finish: stop`, 34 completion tokens (23 reasoning), wall 0.44 s; `reasoning_effort: "low"` recommended for terse replies — with small max_tokens the reasoning budget eats the answer |
+| Port note | host 18080 was free; **18090 belongs to `strata-b70-sycl`** (its auth error masqueraded as a muse auth failure during first bring-up) |
+
 Known upstream caveats (evidence in `docs/ROCM-PLATFORM-NOTES.md`): gfx1100 (RX 7900
 XTX) is in upstream's *untested* GPU-code list (validated: MI300X gfx942; user-reported:
 Strix Halo gfx1151). First GPU run after any deploy must pass `--native-device gpu`
