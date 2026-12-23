@@ -1,0 +1,67 @@
+export declare const styles: {
+    readonly notice: "dsb-notice";
+    readonly field: "dsb-field";
+    readonly fieldHead: "dsb-field-head";
+    readonly label: "dsb-label";
+    readonly hint: "dsb-hint";
+    readonly input: "dsb-input";
+    readonly textarea: "dsb-textarea";
+    readonly code: "dsb-code";
+    readonly failed: "dsb-failed";
+    readonly actions: "dsb-actions";
+    readonly root: "dsb-root";
+    readonly summaryBar: "dsb-summary";
+    readonly chips: "dsb-chips";
+    readonly chip: "dsb-chip";
+    readonly chipRemove: "dsb-chip-remove";
+    readonly chipInput: "dsb-chip-input";
+    readonly group: "dsb-group";
+    readonly groupHead: "dsb-group-head";
+    readonly groupTitle: "dsb-group-title";
+    readonly groupSub: "dsb-group-sub";
+    readonly groupBadges: "dsb-group-badges";
+    readonly groupBody: "dsb-group-body";
+    readonly row: "dsb-row";
+    readonly rowText: "dsb-row-text";
+    readonly rowLabel: "dsb-row-label";
+    readonly rowControl: "dsb-row-control";
+    readonly rowHint: "dsb-row-hint";
+    readonly rowMeta: "dsb-row-meta";
+    readonly muted: "dsb-muted";
+    readonly select: "dsb-select";
+    readonly unitInput: "dsb-unit-input";
+    readonly unit: "dsb-unit";
+    readonly help: "dsb-help";
+    readonly link: "dsb-link";
+    readonly danger: "dsb-danger";
+    readonly list: "dsb-list";
+    readonly item: "dsb-item";
+    readonly itemMain: "dsb-item-main";
+    readonly itemTitle: "dsb-item-title";
+    readonly itemMeta: "dsb-item-meta";
+    readonly itemActions: "dsb-item-actions";
+    readonly empty: "dsb-empty";
+    readonly subHead: "dsb-sub-head";
+    readonly compare: "dsb-compare";
+    readonly compareCol: "dsb-compare-col";
+    readonly preview: "dsb-preview";
+    readonly savebar: "dsb-savebar";
+    readonly saveText: "dsb-save-text";
+    readonly dialogBody: "dsb-dialog-body";
+    readonly stack: "dsb-stack";
+    readonly fold: "dsb-fold";
+    readonly foldBody: "dsb-fold-body";
+    readonly foldHint: "dsb-fold-hint";
+    readonly assetToolbar: "dsb-asset-toolbar";
+    readonly assetTestForm: "dsb-asset-test-form";
+    readonly assetEditor: "dsb-asset-editor";
+    readonly invalidInput: "dsb-invalid-input";
+    readonly progress: "dsb-progress";
+    readonly progressHead: "dsb-progress-head";
+    readonly progressTrack: "dsb-progress-track";
+};
+/**
+ * Inject the card's stylesheet, or refresh it in place. A Host that hot-reloads the plugin keeps the page (and the
+ * `<style>` an older version injected), so an existing element gets the current CSS instead of being kept as is.
+ */
+export declare function ensureStyles(): void;

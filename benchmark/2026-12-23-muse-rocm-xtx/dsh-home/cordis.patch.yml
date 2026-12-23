@@ -1,0 +1,18 @@
+- id: llm-pi-ai
+  config:
+    providers:
+      lc:
+        apiKeyEnv: B70_API_KEY
+        api: openai-completions
+        baseURL: http://192.168.111.101:18080/v1
+        models:
+          - id: glimmer_1_5
+            input: [text, image]
+            contextWindow: 131072
+            maxTokens: 16384
+            reasoningEfforts: { off: null, low: low, high: high }
+            compat: { thinkingFormat: qwen }
+- id: agent-default-model
+  config:
+    provider: lc
+    model: glimmer_1_5

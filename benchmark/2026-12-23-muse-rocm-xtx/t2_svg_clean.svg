@@ -1,0 +1,208 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="900" viewBox="0 0 1200 900" font-family="'Microsoft YaHei','PingFang SC','SimHei',sans-serif">
+  <defs>
+    <linearGradient id="bgGrad" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#050816"/>
+      <stop offset="50%" stop-color="#0b1035"/>
+      <stop offset="100%" stop-color="#1a0b2e"/>
+    </linearGradient>
+    <radialGradient id="singularityGrad" cx="50%" cy="50%" r="50%">
+      <stop offset="0%" stop-color="#FFFFFF"/>
+      <stop offset="35%" stop-color="#FFD166"/>
+      <stop offset="70%" stop-color="#FF6B35"/>
+      <stop offset="100%" stop-color="#FF3B30"/>
+    </radialGradient>
+    <radialGradient id="sunGrad" cx="50%" cy="50%" r="50%">
+      <stop offset="0%" stop-color="#FFF3B0"/>
+      <stop offset="55%" stop-color="#FFD166"/>
+      <stop offset="100%" stop-color="#FF8C42"/>
+    </radialGradient>
+    <linearGradient id="cardGrad" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#FFFFFF" stop-opacity="0.12"/>
+      <stop offset="100%" stop-color="#FFFFFF" stop-opacity="0.04"/>
+    </linearGradient>
+    <linearGradient id="accentGrad" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0%" stop-color="#FFD166"/>
+      <stop offset="50%" stop-color="#FF6B6B"/>
+      <stop offset="100%" stop-color="#4ECDC4"/>
+    </linearGradient>
+    <linearGradient id="timelineGrad" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0%" stop-color="#FF6B6B"/>
+      <stop offset="35%" stop-color="#FFD166"/>
+      <stop offset="70%" stop-color="#4ECDC4"/>
+      <stop offset="100%" stop-color="#6C5CE7"/>
+    </linearGradient>
+    <filter id="softBlur" x="-50%" y="-50%" width="200%" height="200%">
+      <feGaussianBlur stdDeviation="35"/>
+    </filter>
+  </defs>
+
+  <!-- 背景 -->
+  <rect width="1200" height="900" fill="url(#bgGrad)"/>
+  <ellipse cx="200" cy="150" rx="260" ry="120" fill="#6A4CFF" opacity="0.18" filter="url(#softBlur)"/>
+  <ellipse cx="1000" cy="200" rx="280" ry="130" fill="#00B4D8" opacity="0.15" filter="url(#softBlur)"/>
+  <ellipse cx="600" cy="720" rx="420" ry="180" fill="#FF6B6B" opacity="0.08" filter="url(#softBlur)"/>
+
+  <!-- 星星 -->
+  <g fill="#FFFFFF">
+    <circle cx="80" cy="140" r="1.5" opacity="0.8"/><circle cx="180" cy="90" r="1.2" opacity="0.7"/>
+    <circle cx="300" cy="150" r="2" opacity="0.9"/><circle cx="350" cy="120" r="2.5" opacity="0.9"/>
+    <circle cx="420" cy="80" r="1.3" opacity="0.7"/><circle cx="540" cy="140" r="1.5" opacity="0.8"/>
+    <circle cx="660" cy="85" r="1.2" opacity="0.7"/><circle cx="780" cy="150" r="1.8" opacity="0.9"/>
+    <circle cx="850" cy="130" r="2.4" opacity="0.9"/><circle cx="900" cy="90" r="1.4" opacity="0.7"/>
+    <circle cx="1020" cy="140" r="1.6" opacity="0.8"/><circle cx="1120" cy="90" r="1.3" opacity="0.7"/>
+    <circle cx="120" cy="500" r="1.5" opacity="0.6"/><circle cx="1080" cy="500" r="1.5" opacity="0.6"/>
+    <circle cx="60" cy="600" r="1.2" opacity="0.5"/><circle cx="1140" cy="600" r="1.4" opacity="0.5"/>
+    <circle cx="200" cy="850" r="1.3" opacity="0.5"/><circle cx="1000" cy="850" r="1.5" opacity="0.5"/>
+    <circle cx="500" cy="540" r="1.2" opacity="0.5"/><circle cx="700" cy="540" r="1.2" opacity="0.5"/>
+  </g>
+
+  <!-- 顶部标签 -->
+  <text x="35" y="40" font-size="13" fill="#64748B" letter-spacing="3">宇 宙 学 科 普 图 解</text>
+  <text x="1165" y="40" font-size="13" fill="#64748B" letter-spacing="2" text-anchor="end">138 亿年 · 持续膨胀中</text>
+
+  <!-- 主标题 -->
+  <text x="600" y="68" font-size="48" font-weight="800" fill="#FFFFFF" text-anchor="middle" letter-spacing="6">宇宙大爆炸理论</text>
+  <text x="600" y="105" font-size="18" fill="#AAB6FF" text-anchor="middle">Big Bang Theory · 约 138 亿年前，宇宙从一个奇点开始诞生</text>
+  <rect x="500" y="125" width="200" height="3" rx="1.5" fill="url(#accentGrad)"/>
+
+  <!-- 卡片 1：奇点 -->
+  <g>
+    <rect x="35" y="160" width="210" height="320" rx="18" fill="url(#cardGrad)" stroke="#FFFFFF" stroke-opacity="0.15" stroke-width="1.5"/>
+    <rect x="59" y="168" width="162" height="4" rx="2" fill="#FF6B6B"/>
+    <text x="140" y="195" font-size="14" fill="#FFD166" text-anchor="middle" letter-spacing="2">01</text>
+    <text x="140" y="222" font-size="15" font-weight="700" fill="#8ECBFF" text-anchor="middle">138 亿年前</text>
+    <circle cx="140" cy="285" r="42" fill="#FFFFFF" fill-opacity="0.07" stroke="#FFFFFF" stroke-opacity="0.2"/>
+    <circle cx="140" cy="285" r="28" fill="#FFD166" opacity="0.25"/>
+    <circle cx="140" cy="285" r="16" fill="url(#singularityGrad)"/>
+    <circle cx="140" cy="285" r="6" fill="#FFFFFF"/>
+    <circle cx="118" cy="268" r="3" fill="#FFD166"/><circle cx="162" cy="302" r="3" fill="#FF6B6B"/><circle cx="164" cy="268" r="2.5" fill="#FFFFFF"/>
+    <text x="140" y="355" font-size="24" font-weight="700" fill="#FFFFFF" text-anchor="middle">奇点</text>
+    <text x="140" y="385" font-size="15" fill="#CBD5E1" text-anchor="middle">无限小 · 无限热</text>
+    <text x="140" y="410" font-size="15" fill="#CBD5E1" text-anchor="middle">无限密的起点</text>
+    <text x="140" y="435" font-size="15" fill="#CBD5E1" text-anchor="middle">物质与能量集中于此</text>
+  </g>
+
+  <!-- 卡片 2：暴胀膨胀 -->
+  <g>
+    <rect x="265" y="160" width="210" height="320" rx="18" fill="url(#cardGrad)" stroke="#FFFFFF" stroke-opacity="0.15" stroke-width="1.5"/>
+    <rect x="289" y="168" width="162" height="4" rx="2" fill="#FF9F43"/>
+    <text x="370" y="195" font-size="14" fill="#FFD166" text-anchor="middle" letter-spacing="2">02</text>
+    <text x="370" y="222" font-size="15" font-weight="700" fill="#8ECBFF" text-anchor="middle">10⁻³⁶ 秒后</text>
+    <circle cx="370" cy="285" r="42" fill="#FFFFFF" fill-opacity="0.07" stroke="#FFFFFF" stroke-opacity="0.2"/>
+    <circle cx="370" cy="285" r="10" fill="#FF6B35"/>
+    <circle cx="370" cy="285" r="18" fill="none" stroke="#FF9F43" stroke-width="2" stroke-dasharray="4 4"/>
+    <circle cx="370" cy="285" r="26" fill="none" stroke="#FFD166" stroke-width="2"/>
+    <circle cx="370" cy="285" r="34" fill="none" stroke="#4ECDC4" stroke-width="2" opacity="0.6"/>
+    <text x="370" y="355" font-size="24" font-weight="700" fill="#FFFFFF" text-anchor="middle">暴胀膨胀</text>
+    <text x="370" y="385" font-size="15" fill="#CBD5E1" text-anchor="middle">宇宙以极快速度</text>
+    <text x="370" y="410" font-size="15" fill="#CBD5E1" text-anchor="middle">急剧膨胀</text>
+    <text x="370" y="435" font-size="15" fill="#CBD5E1" text-anchor="middle">温度迅速下降</text>
+  </g>
+
+  <!-- 卡片 3：粒子诞生 -->
+  <g>
+    <rect x="495" y="160" width="210" height="320" rx="18" fill="url(#cardGrad)" stroke="#FFFFFF" stroke-opacity="0.15" stroke-width="1.5"/>
+    <rect x="519" y="168" width="162" height="4" rx="2" fill="#FFD166"/>
+    <text x="600" y="195" font-size="14" fill="#FFD166" text-anchor="middle" letter-spacing="2">03</text>
+    <text x="600" y="222" font-size="15" font-weight="700" fill="#8ECBFF" text-anchor="middle">约 1 秒后</text>
+    <circle cx="600" cy="285" r="42" fill="#FFFFFF" fill-opacity="0.07" stroke="#FFFFFF" stroke-opacity="0.2"/>
+    <g stroke="#FFFFFF" stroke-opacity="0.3" stroke-width="1.5">
+      <line x1="580" y1="273" x2="618" y2="271"/><line x1="586" y1="301" x2="620" y2="297"/><line x1="580" y1="273" x2="586" y2="301"/>
+    </g>
+    <circle cx="580" cy="273" r="7" fill="#FF6B6B"/><circle cx="618" cy="271" r="6" fill="#4ECDC4"/>
+    <circle cx="586" cy="301" r="6" fill="#FFD166"/><circle cx="620" cy="297" r="7" fill="#6C5CE7"/>
+    <circle cx="602" cy="285" r="5" fill="#FFFFFF"/>
+    <text x="600" y="355" font-size="24" font-weight="700" fill="#FFFFFF" text-anchor="middle">粒子诞生</text>
+    <text x="600" y="385" font-size="15" fill="#CBD5E1" text-anchor="middle">夸克、电子等</text>
+    <text x="600" y="410" font-size="15" fill="#CBD5E1" text-anchor="middle">基本粒子形成</text>
+    <text x="600" y="435" font-size="15" fill="#CBD5E1" text-anchor="middle">质子与中子出现</text>
+  </g>
+
+  <!-- 卡片 4：原子形成 -->
+  <g>
+    <rect x="725" y="160" width="210" height="320" rx="18" fill="url(#cardGrad)" stroke="#FFFFFF" stroke-opacity="0.15" stroke-width="1.5"/>
+    <rect x="749" y="168" width="162" height="4" rx="2" fill="#4ECDC4"/>
+    <text x="830" y="195" font-size="14" fill="#FFD166" text-anchor="middle" letter-spacing="2">04</text>
+    <text x="830" y="222" font-size="15" font-weight="700" fill="#8ECBFF" text-anchor="middle">约 38 万年后</text>
+    <circle cx="830" cy="285" r="42" fill="#FFFFFF" fill-opacity="0.07" stroke="#FFFFFF" stroke-opacity="0.2"/>
+    <ellipse cx="830" cy="285" rx="30" ry="12" fill="none" stroke="#8ECBFF" stroke-width="1.5"/>
+    <ellipse cx="830" cy="285" rx="30" ry="12" fill="none" stroke="#8ECBFF" stroke-width="1.5" transform="rotate(60 830 285)"/>
+    <ellipse cx="830" cy="285" rx="30" ry="12" fill="none" stroke="#8ECBFF" stroke-width="1.5" transform="rotate(120 830 285)"/>
+    <circle cx="830" cy="285" r="8" fill="#FFD166"/>
+    <circle cx="860" cy="285" r="3.5" fill="#4ECDC4"/><circle cx="815" cy="259" r="3.5" fill="#4ECDC4"/><circle cx="845" cy="311" r="3.5" fill="#4ECDC4"/>
+    <text x="830" y="355" font-size="24" font-weight="700" fill="#FFFFFF" text-anchor="middle">原子形成</text>
+    <text x="830" y="385" font-size="15" fill="#CBD5E1" text-anchor="middle">氢、氦原子诞生</text>
+    <text x="830" y="410" font-size="15" fill="#CBD5E1" text-anchor="middle">宇宙变得透明</text>
+    <text x="830" y="435" font-size="15" fill="#CBD5E1" text-anchor="middle">释放微波背景辐射</text>
+  </g>
+
+  <!-- 卡片 5：星系与生命 -->
+  <g>
+    <rect x="955" y="160" width="210" height="320" rx="18" fill="url(#cardGrad)" stroke="#FFFFFF" stroke-opacity="0.15" stroke-width="1.5"/>
+    <rect x="979" y="168" width="162" height="4" rx="2" fill="#6C5CE7"/>
+    <text x="1060" y="195" font-size="14" fill="#FFD166" text-anchor="middle" letter-spacing="2">05</text>
+    <text x="1060" y="222" font-size="15" font-weight="700" fill="#8ECBFF" text-anchor="middle">数亿年后 · 至今</text>
+    <circle cx="1060" cy="285" r="42" fill="#FFFFFF" fill-opacity="0.07" stroke="#FFFFFF" stroke-opacity="0.2"/>
+    <ellipse cx="1060" cy="285" rx="32" ry="14" fill="none" stroke="#FFFFFF" stroke-opacity="0.4" stroke-width="1.5"/>
+    <circle cx="1060" cy="285" r="13" fill="url(#sunGrad)"/>
+    <circle cx="1088" cy="277" r="4" fill="#4ECDC4"/><circle cx="1034" cy="291" r="3.5" fill="#6C5CE7"/><circle cx="1065" cy="297" r="3" fill="#FF9F43"/>
+    <text x="1060" y="355" font-size="24" font-weight="700" fill="#FFFFFF" text-anchor="middle">星系与生命</text>
+    <text x="1060" y="385" font-size="15" fill="#CBD5E1" text-anchor="middle">星系、恒星形成</text>
+    <text x="1060" y="410" font-size="15" fill="#CBD5E1" text-anchor="middle">太阳系诞生</text>
+    <text x="1060" y="435" font-size="15" fill="#CBD5E1" text-anchor="middle">地球孕育生命</text>
+  </g>
+
+  <!-- 箭头 -->
+  <g fill="#FFD166">
+    <polygon points="248,310 262,320 248,330"/>
+    <polygon points="478,310 492,320 478,330"/>
+    <polygon points="708,310 722,320 708,330"/>
+    <polygon points="938,310 952,320 938,330"/>
+  </g>
+
+  <!-- 时间轴 -->
+  <line x1="140" y1="512" x2="1060" y2="512" stroke="url(#timelineGrad)" stroke-width="4" stroke-linecap="round"/>
+  <g stroke="#0B1035" stroke-width="2">
+    <circle cx="140" cy="512" r="7" fill="#FF6B6B"/><circle cx="370" cy="512" r="7" fill="#FF9F43"/>
+    <circle cx="600" cy="512" r="7" fill="#FFD166"/><circle cx="830" cy="512" r="7" fill="#4ECDC4"/>
+    <circle cx="1060" cy="512" r="7" fill="#6C5CE7"/>
+  </g>
+  <text x="600" y="540" font-size="13" fill="#94A3B8" text-anchor="middle" letter-spacing="2">时 间 流 转 · 从奇点到今天</text>
+
+  <!-- 左下：核心观点 -->
+  <g>
+    <rect x="35" y="565" width="560" height="295" rx="18" fill="#FFFFFF" fill-opacity="0.06" stroke="#FFFFFF" stroke-opacity="0.15"/>
+    <rect x="60" y="590" width="6" height="24" rx="3" fill="#FFD166"/>
+    <text x="80" y="608" font-size="22" font-weight="700" fill="#FFFFFF">核心观点</text>
+    <line x1="60" y1="630" x2="570" y2="630" stroke="#FFFFFF" stroke-opacity="0.1"/>
+    <g font-size="17" fill="#E2E8F0">
+      <circle cx="75" cy="665" r="4" fill="#FFD166"/><text x="95" y="671">宇宙起源于约 138 亿年前的一次大爆炸</text>
+      <circle cx="75" cy="703" r="4" fill="#FFD166"/><text x="95" y="709">起初是一个无限小、无限热、无限密的奇点</text>
+      <circle cx="75" cy="741" r="4" fill="#FFD166"/><text x="95" y="747">宇宙自那时起持续膨胀和冷却至今</text>
+      <circle cx="75" cy="779" r="4" fill="#FFD166"/><text x="95" y="785">物质、能量、空间与时间都在大爆炸中诞生</text>
+    </g>
+    <text x="60" y="830" font-size="14" fill="#94A3B8">注：大爆炸不是爆炸于空间中的某一点，而是空间本身的膨胀。</text>
+  </g>
+
+  <!-- 右下：三大关键证据 -->
+  <g>
+    <rect x="615" y="565" width="550" height="295" rx="18" fill="#FFFFFF" fill-opacity="0.06" stroke="#FFFFFF" stroke-opacity="0.15"/>
+    <rect x="640" y="590" width="6" height="24" rx="3" fill="#4ECDC4"/>
+    <text x="660" y="608" font-size="22" font-weight="700" fill="#FFFFFF">三大关键证据</text>
+    <line x1="640" y1="630" x2="1140" y2="630" stroke="#FFFFFF" stroke-opacity="0.1"/>
+
+    <circle cx="665" cy="665" r="16" fill="#FF6B6B"/><text x="665" y="671" font-size="16" font-weight="700" fill="#FFFFFF" text-anchor="middle">1</text>
+    <text x="695" y="671" font-size="18" font-weight="700" fill="#FFFFFF">宇宙微波背景辐射</text>
+    <text x="695" y="695" font-size="15" fill="#CBD5E1">宇宙早期的余晖，遍布整个天空</text>
+
+    <circle cx="665" cy="735" r="16" fill="#FFD166"/><text x="665" y="741" font-size="16" font-weight="700" fill="#1A1A1A" text-anchor="middle">2</text>
+    <text x="695" y="741" font-size="18" font-weight="700" fill="#FFFFFF">星系红移</text>
+    <text x="695" y="765" font-size="15" fill="#CBD5E1">星系远离我们，证明宇宙正在膨胀</text>
+
+    <circle cx="665" cy="805" r="16" fill="#4ECDC4"/><text x="665" y="811" font-size="16" font-weight="700" fill="#FFFFFF" text-anchor="middle">3</text>
+    <text x="695" y="811" font-size="18" font-weight="700" fill="#FFFFFF">轻元素丰度</text>
+    <text x="695" y="835" font-size="15" fill="#CBD5E1">氢、氦含量与大爆炸理论预测高度吻合</text>
+  </g>
+
+  <text x="600" y="890" font-size="14" fill="#64748B" text-anchor="middle" letter-spacing="1">宇宙仍在膨胀与演化中 · 我们正生活在 138 亿年后的宇宙里</text>
+</svg>

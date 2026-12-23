@@ -28,3 +28,9 @@ Known upstream caveats (evidence in `docs/ROCM-PLATFORM-NOTES.md`): gfx1100 (RX 
 XTX) is in upstream's *untested* GPU-code list (validated: MI300X gfx942; user-reported:
 Strix Halo gfx1151). First GPU run after any deploy must pass `--native-device gpu`
 to rule out silent CPU fallback.
+
+## Backend test suite
+
+Full battery (T1/T2 + A1-A3 + V1-V3) run 2026-12-23 on XTX/gfx1100: see
+`benchmark/2026-12-23-muse-rocm-xtx/REPORT.md`. Headline: not promotable as agent backend on 24 GB
+(KV ceiling ~32.7k rows vs harness baseline prompt); viable as single-shot endpoint (T2/V1 pass).
