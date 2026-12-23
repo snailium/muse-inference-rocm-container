@@ -1,5 +1,7 @@
-#!/bin/sh
+#!/bin/bash
 # Build-time installer: venv + AMD ROCm sdk wheels + muse-inference rocm wheel.
+# bash shebang is required: the script uses ${var//pat/rep} substitutions
+# (dash on ubuntu would Bad-substitute and silently yield empty wheel URLs).
 # Follows upstream docs/rocm.md: AMD wheels from stable.repo.amd.com wheel index,
 # muse wheel from GitHub Releases with sha256 verification.
 #
