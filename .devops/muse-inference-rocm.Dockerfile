@@ -16,7 +16,10 @@ ARG MUSE_ROCM_WHEEL_SHA256=7f360e28d7d145bf1393e78abe6f02a0098b5ac18a89dbc31d350
 # COMMA-separated on purpose: this BuildKit truncates ARG defaults at the
 # first space (verified 2026-12-22 with a minimal probe), so a space-separated
 # default would silently drop every arch after the first.
-ARG ROCM_DEVICE_ARCHS=gfx1100,gfx942
+# Homelab default is gfx1100 only (RX 7900 XTX on .101); the box carries no
+# CDNA 3 card, so gfx942 packs are dead weight here. Add archs back via
+# --build-arg ROCM_DEVICE_ARCHS=gfx1100,gfx942 when a target needs them.
+ARG ROCM_DEVICE_ARCHS=gfx1100
 
 FROM ${BASE_IMAGE}
 

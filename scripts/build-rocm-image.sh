@@ -4,7 +4,7 @@ set -eu
 cd "$(dirname "$0")/.."
 
 MUSE_VERSION="${MUSE_VERSION:-0.1.0rc7}"
-ROCM_DEVICE_ARCHS="${ROCM_DEVICE_ARCHS:-gfx1100,gfx942}"
+ROCM_DEVICE_ARCHS="${ROCM_DEVICE_ARCHS:-gfx1100}"
 TAG="muse-inference-rocm:${MUSE_VERSION}"
 
 docker build \
