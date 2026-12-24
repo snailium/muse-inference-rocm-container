@@ -1,0 +1,139 @@
+{
+ "A_enable_thinking_false_default": {
+  "status": 200,
+  "wall_s": 1.706,
+  "finish_reason": "stop",
+  "usage": {
+   "prompt_tokens": 159,
+   "completion_tokens": 123,
+   "total_tokens": 282,
+   "prompt_tokens_details": {
+    "cached_tokens": 0
+   },
+   "completion_tokens_details": {
+    "reasoning_tokens": 113
+   }
+  },
+  "content": "OK",
+  "reasoning_chars": 477
+ },
+ "B_reasoning_effort_low": {
+  "status": 200,
+  "wall_s": 0.538,
+  "finish_reason": "stop",
+  "usage": {
+   "prompt_tokens": 159,
+   "completion_tokens": 30,
+   "total_tokens": 189,
+   "prompt_tokens_details": {
+    "cached_tokens": 0
+   },
+   "completion_tokens_details": {
+    "reasoning_tokens": 20
+   }
+  },
+  "content": "OK",
+  "reasoning_chars": 86
+ },
+ "C_reasoning_effort_medium": {
+  "status": 200,
+  "wall_s": 1.82,
+  "finish_reason": "stop",
+  "usage": {
+   "prompt_tokens": 159,
+   "completion_tokens": 118,
+   "total_tokens": 277,
+   "prompt_tokens_details": {
+    "cached_tokens": 0
+   },
+   "completion_tokens_details": {
+    "reasoning_tokens": 108
+   }
+  },
+  "content": "OK",
+  "reasoning_chars": 494
+ },
+ "D_reasoning_effort_high": {
+  "status": 200,
+  "wall_s": 3.406,
+  "finish_reason": "stop",
+  "usage": {
+   "prompt_tokens": 159,
+   "completion_tokens": 215,
+   "total_tokens": 374,
+   "prompt_tokens_details": {
+    "cached_tokens": 0
+   },
+   "completion_tokens_details": {
+    "reasoning_tokens": 205
+   }
+  },
+  "content": "OK",
+  "reasoning_chars": 895
+ },
+ "E_reasoning_effort_xhigh": {
+  "status": 200,
+  "wall_s": 1.644,
+  "finish_reason": "stop",
+  "usage": {
+   "prompt_tokens": 159,
+   "completion_tokens": 125,
+   "total_tokens": 284,
+   "prompt_tokens_details": {
+    "cached_tokens": 0
+   },
+   "completion_tokens_details": {
+    "reasoning_tokens": 115
+   }
+  },
+  "content": "OK",
+  "reasoning_chars": 509
+ },
+ "F_reasoning_effort_off": {
+  "status": 400,
+  "wall_s": 0.002,
+  "error": {
+   "error": {
+    "message": "Expected reasoning effort low, medium, high or xhigh",
+    "type": "invalid_request_error",
+    "code": "invalid_value"
+   }
+  }
+ },
+ "G_chat_template_kwargs_reasoning_effort_low": {
+  "status": 200,
+  "wall_s": 0.662,
+  "finish_reason": "stop",
+  "usage": {
+   "prompt_tokens": 159,
+   "completion_tokens": 40,
+   "total_tokens": 199,
+   "prompt_tokens_details": {
+    "cached_tokens": 0
+   },
+   "completion_tokens_details": {
+    "reasoning_tokens": 30
+   }
+  },
+  "content": "OK",
+  "reasoning_chars": 123
+ },
+ "H_chat_template_kwargs_reasoning_strength_low": {
+  "status": 200,
+  "wall_s": 0.532,
+  "finish_reason": "stop",
+  "usage": {
+   "prompt_tokens": 159,
+   "completion_tokens": 30,
+   "total_tokens": 189,
+   "prompt_tokens_details": {
+    "cached_tokens": 0
+   },
+   "completion_tokens_details": {
+    "reasoning_tokens": 20
+   }
+  },
+  "content": "OK",
+  "reasoning_chars": 86
+ }
+}

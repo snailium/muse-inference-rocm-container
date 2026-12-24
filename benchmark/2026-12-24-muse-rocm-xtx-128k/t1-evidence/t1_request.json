@@ -1,0 +1,14 @@
+{
+ "model": "glimmer_1_5",
+ "messages": [
+  {
+   "role": "user",
+   "content": "制作一个网页，列出从公元996年到公元1024年间世界上发生的大事件。请输出完整的HTML代码，用中文。"
+  }
+ ],
+ "max_tokens": 32768,
+ "stream": true,
+ "chat_template_kwargs": {
+  "enable_thinking": false
+ }
+}
