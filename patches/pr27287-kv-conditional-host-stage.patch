@@ -1,8 +1,8 @@
 diff --git a/backends/native/runtime/engine/ggml/GgmlCache.cpp b/backends/native/runtime/engine/ggml/GgmlCache.cpp
-index 58840a6..6ef6470 100644
+index 58840a6..9f57394 100644
 --- a/backends/native/runtime/engine/ggml/GgmlCache.cpp
 +++ b/backends/native/runtime/engine/ggml/GgmlCache.cpp
-@@ -272,6 +272,49 @@ void copy_device_rows(
+@@ -272,6 +272,54 @@ void copy_device_rows(
        sources.data(), destinations.data(), sources.size());
  }
  
@@ -41,6 +41,11 @@ index 58840a6..6ef6470 100644
 +    for (ggml_tensor* to : {next.k, next.v}) {
 +      const StagedTensor& entry = staged.at(idx++);
 +      const size_t head_bytes = static_cast<size_t>(entry.ne1) * entry.nb1;
++      if (to->nb[1] != entry.nb1 || to->ne[1] < entry.ne1 ||
++          to->ne[2] != entry.ne2 || to->nb[2] < head_bytes) {
++        throw std::runtime_error(
++            "ggml cache: incompatible tensor layout when restoring staged K/V");
++      }
 +      for (int64_t h = 0; h < entry.ne2; ++h) {
 +        ggml_backend_tensor_set(
 +            to, entry.bytes.data() + h * entry.nb2, h * to->nb[2], head_bytes);
@@ -52,7 +57,7 @@ index 58840a6..6ef6470 100644
  void copy_host_rows(
      const GgmlKvPool::Storage& from_storage,
      const GgmlKvPool::Storage& to_storage) {
-@@ -413,6 +456,36 @@ std::optional<int> fit_kv_growth_rows(
+@@ -413,6 +461,36 @@ std::optional<int> fit_kv_growth_rows(
    return fitted;
  }
  
@@ -89,7 +94,7 @@ index 58840a6..6ef6470 100644
  std::shared_ptr<GgmlKvPool::Storage> GgmlKvPool::fit_growth(
      ggml_backend_t backend,
      ggml_backend_buffer_type_t buffer_type,
-@@ -479,7 +552,77 @@ void GgmlKvPool::reserve(
+@@ -479,7 +557,77 @@ void GgmlKvPool::reserve(
    std::shared_ptr<Storage> next =
        describe(static_cast<int>(std::min<int64_t>(target, capacity_)));
    if (storage_) {
@@ -215,10 +220,10 @@ index 1013e59..a4e6f4e 100644
  // binds it. Each layer's K and V are ggml [head_dim, rows, n_kv_heads] (torch
  // [1, n_kv_heads, rows, head_dim]). A growing layer starts at `initial_rows`
 diff --git a/backends/native/test/runtime/ggml/test_ggml_engine.cpp b/backends/native/test/runtime/ggml/test_ggml_engine.cpp
-index f9e211f..43a151e 100644
+index 2e13b38..4103810 100644
 --- a/backends/native/test/runtime/ggml/test_ggml_engine.cpp
 +++ b/backends/native/test/runtime/ggml/test_ggml_engine.cpp
-@@ -5475,7 +5475,7 @@ TEST(GgmlEngineTest, PackedQ4_1CachesStopAtOneConversion) {
+@@ -5476,7 +5476,7 @@ TEST(GgmlEngineTest, PackedQ4_1CachesStopAtOneConversion) {
  }
  
  // A device without a free-memory report, such as the CPU, grows its K/V
@@ -227,7 +232,7 @@ index f9e211f..43a151e 100644
  TEST(GgmlEngineTest, KvGrowthWithoutADeviceMemoryReportIsNotChecked) {
    GgmlCellCache cells(
        kv::CacheGeometry{{kv::LayerGeometry{.n_kv_heads = 2, .head_dim = 64}}},
-@@ -5516,6 +5516,48 @@ TEST(GgmlEngineTest, KvGrowthFitsTheLargestStepThatLeavesRoom) {
+@@ -5517,6 +5517,48 @@ TEST(GgmlEngineTest, KvGrowthFitsTheLargestStepThatLeavesRoom) {
    EXPECT_EQ(fit(1000, 2048, bytes(1000) - 1), std::nullopt);
  }
  
