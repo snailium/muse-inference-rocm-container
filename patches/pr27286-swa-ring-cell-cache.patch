@@ -1,0 +1,541 @@
+diff --git a/backends/native/llm/batching/native_executor.cpp b/backends/native/llm/batching/native_executor.cpp
+index c2aad35..d1ac326 100644
+--- a/backends/native/llm/batching/native_executor.cpp
++++ b/backends/native/llm/batching/native_executor.cpp
+@@ -226,6 +226,10 @@ Result<std::unique_ptr<NativeExecutor>> NativeExecutor::create(
+     cache::CacheConfig cache_config{
+         .capacity = config.max_sessions * state->max_session_tokens,
+         .kv_dtype = static_cast<int>(kv_dtype),
++        .max_write = state->max_step_tokens > 0
++            ? std::optional<int>(state->max_step_tokens)
++            : std::nullopt,
++        .max_seqs = config.max_sessions,
+         .layer_storage = std::move(config.layer_storage),
+         .kv_quant_impl = config.kv_quant_impl};
+     if (const auto initial = config.offgraph_initial_capacity) {
+diff --git a/backends/native/llm/dflash/DFlashDraft.cpp b/backends/native/llm/dflash/DFlashDraft.cpp
+index 00565c8..fa0f4f6 100644
+--- a/backends/native/llm/dflash/DFlashDraft.cpp
++++ b/backends/native/llm/dflash/DFlashDraft.cpp
+@@ -200,7 +200,10 @@ std::unique_ptr<DFlashDraft> DFlashDraft::load(
+     bool half,
+     const ImportBase& base,
+     SharedConstantCandidates candidates,
+-    const EngineExecutionPolicy& policy) {
++    const EngineExecutionPolicy& policy,
++    std::optional<int> max_seqs,
++    std::optional<cache::KVStorage> kv_storage,
++    std::optional<int> initial_capacity) {
+   auto state = std::make_unique<State>();
+   state->path = path;
+   Package loaded = Package::load(path);
+@@ -227,6 +230,14 @@ std::unique_ptr<DFlashDraft> DFlashDraft::load(
+   cache::CacheConfig cfg;
+   cfg.capacity = capacity;
+   cfg.kv_dtype = static_cast<int>(half ? ScalarType::Half : ScalarType::Float);
++  cfg.max_write = static_cast<int>(state->max_context + state->block);
++  cfg.max_seqs = max_seqs;
++  if (kv_storage && *kv_storage != cache::KVStorage::FP32) {
++    cfg.layer_storage = cache::full_attention_storage(*geometry, *kv_storage);
++  }
++  if (initial_capacity && *initial_capacity > 0) {
++    cfg.initial_capacity = std::min(*initial_capacity, capacity);
++  }
+   auto built = cache::CacheFactory::global().build(
+       cache_backend_id, cache::kind::kBatchedCell, *geometry, cfg);
+   if (!built.ok()) {
+diff --git a/backends/native/llm/dflash/DFlashDraft.h b/backends/native/llm/dflash/DFlashDraft.h
+index 815ff5b..d4d504e 100644
+--- a/backends/native/llm/dflash/DFlashDraft.h
++++ b/backends/native/llm/dflash/DFlashDraft.h
+@@ -15,6 +15,7 @@
+ 
+ #include <executorch/backends/native/runtime/Imports.h>
+ #include <executorch/backends/native/runtime/engine/Engine.h>
++#include <executorch/extension/llm/cache/cache.h>
+ 
+ namespace ptn {
+ 
+@@ -110,7 +111,11 @@ class DFlashDraft {
+       bool half,
+       const ImportBase& base = {},
+       SharedConstantCandidates candidates = {},
+-      const EngineExecutionPolicy& policy = {});
++      const EngineExecutionPolicy& policy = {},
++      std::optional<int> max_seqs = std::nullopt,
++      std::optional<executorch::extension::llm::cache::KVStorage> kv_storage =
++          std::nullopt,
++      std::optional<int> initial_capacity = std::nullopt);
+ 
+   // The tap names and share candidates of the draft package at `path`, from
+   // its metadata: `blk.{i}.inp` for each target layer i and, with a `base`,
+diff --git a/backends/native/llm/dflash/NativeDFlashDrafter.cpp b/backends/native/llm/dflash/NativeDFlashDrafter.cpp
+index 539eb54..5cacee5 100644
+--- a/backends/native/llm/dflash/NativeDFlashDrafter.cpp
++++ b/backends/native/llm/dflash/NativeDFlashDrafter.cpp
+@@ -328,6 +328,10 @@ std::unique_ptr<NativeDFlashDrafter> NativeDFlashDrafter::create(
+   state->on_host = config.context_on_host;
+   state->before_draft_call = std::move(config.before_draft_call_for_testing);
+   state->before_publish = std::move(config.before_publish_for_testing);
++  std::optional<int> draft_initial = config.initial_capacity;
++  if (draft_initial && *draft_initial >= config.max_session_tokens) {
++    draft_initial = static_cast<int>(cells);
++  }
+   state->draft = DFlashDraft::load(
+       host,
+       config.draft_path,
+@@ -336,7 +340,10 @@ std::unique_ptr<NativeDFlashDrafter> NativeDFlashDrafter::create(
+       config.half,
+       config.import_base,
+       std::move(config.shared_constants),
+-      config.execution_policy);
++      config.execution_policy,
++      config.max_sessions,
++      config.kv_storage,
++      draft_initial);
+   state->width = state->draft->context_width();
+   state->max_context = state->draft->max_context();
+   state->block = state->draft->block_size();
+diff --git a/backends/native/llm/dflash/NativeDFlashDrafter.h b/backends/native/llm/dflash/NativeDFlashDrafter.h
+index e01fec4..5f76f25 100644
+--- a/backends/native/llm/dflash/NativeDFlashDrafter.h
++++ b/backends/native/llm/dflash/NativeDFlashDrafter.h
+@@ -16,6 +16,7 @@
+ #include <executorch/backends/native/llm/dflash/DFlashDraft.h>
+ #include <executorch/backends/native/runtime/engine/Engine.h>
+ #include <executorch/extension/llm/batching/speculative/speculative.h>
++#include <executorch/extension/llm/cache/cache.h>
+ 
+ namespace ptn {
+ 
+@@ -29,6 +30,10 @@ struct NativeDFlashDrafterConfig {
+   int max_session_tokens = 0;
+   // F16 draft cache cells; F32 otherwise.
+   bool half = false;
++  // Optional draft KV cache storage format and initial reservation.
++  std::optional<executorch::extension::llm::cache::KVStorage> kv_storage =
++      std::nullopt;
++  std::optional<int> initial_capacity = std::nullopt;
+   EngineExecutionPolicy execution_policy = {};
+   // The base the draft imports constants from: its target.
+   ImportBase import_base = {};
+diff --git a/backends/native/llm/dflash/NativeDFlashExecutor.cpp b/backends/native/llm/dflash/NativeDFlashExecutor.cpp
+index 308ddd9..d5ecb7c 100644
+--- a/backends/native/llm/dflash/NativeDFlashExecutor.cpp
++++ b/backends/native/llm/dflash/NativeDFlashExecutor.cpp
+@@ -8,6 +8,7 @@
+ 
+ #include <algorithm>
+ #include <cinttypes>
++#include <cstdio>
+ #include <exception>
+ #include <memory>
+ #include <utility>
+@@ -320,6 +321,27 @@ struct NativeDFlashExecutor::State {
+     const int sessions = config.draft_sessions > 0 ? config.draft_sessions
+                                                    : config.target.max_sessions;
+     const std::string cache_backend_id = config.target.cache_backend_id;
++    const std::optional<int> base_initial =
++        config.target.offgraph_initial_capacity;
++    std::optional<executorch::extension::llm::cache::KVStorage>
++        draft_kv_storage;
++    for (const auto storage : config.target.layer_storage) {
++      if (storage != executorch::extension::llm::cache::KVStorage::FP32) {
++        draft_kv_storage = storage;
++        break;
++      }
++    }
++    if (draft_kv_storage || base_initial) {
++      std::fprintf(
++          stderr,
++          "dflash: draft KV config: storage=%s (full-attn only) initial_capacity=%d\n",
++          draft_kv_storage
++              ? executorch::extension::llm::cache::kv_storage_traits(
++                    *draft_kv_storage)
++                    ->name
++              : "default",
++          base_initial.value_or(-1));
++    }
+     auto created = NativeExecutor::create(std::move(config.target));
+     if (!created.ok()) {
+       throw std::runtime_error(
+@@ -366,6 +388,8 @@ struct NativeDFlashExecutor::State {
+            .execution_policy = policy,
+            .import_base = base->import_base(),
+            .shared_constants = std::move(pairing.candidates),
++           .kv_storage = draft_kv_storage,
++           .initial_capacity = base_initial,
+            .context_on_host = base->taps_on_host(),
+            .before_draft_call_for_testing =
+                std::move(config.before_draft_call_for_testing)});
+diff --git a/backends/native/runtime/engine/ggml/GgmlCache.cpp b/backends/native/runtime/engine/ggml/GgmlCache.cpp
+index 58840a6..b8da2a8 100644
+--- a/backends/native/runtime/engine/ggml/GgmlCache.cpp
++++ b/backends/native/runtime/engine/ggml/GgmlCache.cpp
+@@ -148,6 +148,12 @@ GgmlKvPool::GgmlKvPool(
+       types_(std::move(types)),
+       initial_rows_(std::clamp(initial_rows, 1, capacity)),
+       capacity_(capacity) {
++  if (!ring_rows_.empty() &&
++      std::all_of(ring_rows_.begin(), ring_rows_.end(), [](int r) {
++        return r > 0;
++      })) {
++    initial_rows_ = capacity_;
++  }
+   if (types_.size() != geometry_.layers.size()) {
+     throw std::invalid_argument("ggml cache: one storage type per layer");
+   }
+@@ -524,8 +530,25 @@ GgmlCellCache::GgmlCellCache(
+           layer_types(geometry, cfg),
+           cfg.initial_capacity,
+           cfg.capacity,
+-          std::vector<int>(geometry.layers.size(), 0)),
++          this->ring_rows()),
+       block_queries_(geometry.dflash_block_size.has_value()) {
++  const auto& rings = this->ring_rows();
++  size_t ringed = 0;
++  int sample_rows = 0;
++  for (int r : rings) {
++    if (r > 0) {
++      ++ringed;
++      sample_rows = r;
++    }
++  }
++  if (ringed > 0) {
++    ET_LOG(
++        Info,
++        "ggml cache: %zu of %zu cell-cache layers use ring buffers (%d rows)",
++        ringed,
++        rings.size(),
++        sample_rows);
++  }
+   if (block_queries_) {
+     mask_query_rows_only();
+   }
+diff --git a/backends/native/runtime/engine/ggml/GgmlExecutor.cpp b/backends/native/runtime/engine/ggml/GgmlExecutor.cpp
+index e8152e7..4d5c29c 100644
+--- a/backends/native/runtime/engine/ggml/GgmlExecutor.cpp
++++ b/backends/native/runtime/engine/ggml/GgmlExecutor.cpp
+@@ -3205,7 +3205,7 @@ class GgmlExecutable final : public EngineExecutable,
+             "ggml: the cell cache refused the step: declare it first, with "
+             "positions continuing each sequence and room in the pool");
+       }
+-      step.rows = placed->read_len;
++      step.rows = kv_cache_.cells->used_end();
+       return step;
+     }
+     step.rows = checked_sequence_step(step.positions);
+diff --git a/extension/llm/cache/cell_cache.cpp b/extension/llm/cache/cell_cache.cpp
+index 3cc5ffd..6900dc3 100644
+--- a/extension/llm/cache/cell_cache.cpp
++++ b/extension/llm/cache/cell_cache.cpp
+@@ -24,9 +24,30 @@ CellCache::CellCache(const CacheGeometry& geometry, const CacheConfig& cfg)
+   assert(valid(geometry, cfg));
+   // One window per layer. Layers agreeing on a window share a step.
+   windows_.reserve(geometry.layers.size());
+-  for (const LayerGeometry& layer : geometry.layers) {
+-    windows_.push_back(
+-        layer.policy.kind == LayerPolicy::Kind::Ring ? layer.policy.window : 0);
++  ring_rows_.assign(geometry.layers.size(), 0);
++  const bool allow_ring = cfg.max_seqs.value_or(0) == 1;
++  int min_slack = cfg.capacity;
++  bool any_ring = false;
++  for (size_t i = 0; i < geometry.layers.size(); ++i) {
++    const LayerGeometry& layer = geometry.layers[i];
++    const int window =
++        layer.policy.kind == LayerPolicy::Kind::Ring ? layer.policy.window : 0;
++    windows_.push_back(window);
++    if (allow_ring && window > 0) {
++      const int slack_req = std::max(window, cfg.max_write.value_or(window));
++      const int ring_size = static_cast<int>(std::min<int64_t>(
++          static_cast<int64_t>(window) + slack_req, cfg.capacity));
++      if (ring_size < cfg.capacity) {
++        ring_rows_[i] = ring_size;
++        window_ring_size_[window] = ring_size;
++        min_slack = std::min(min_slack, ring_size - window);
++        any_ring = true;
++      }
++    }
++  }
++  if (any_ring) {
++    single_seq_ring_ = true;
++    min_ring_slack_ = min_slack;
+   }
+ }
+ 
+@@ -87,10 +108,13 @@ bool CellCache::live(int32_t seq_id) const {
+ }
+ 
+ std::optional<int> CellCache::max_seqs() const {
+-  return kMaxSeqs;
++  return single_seq_ring_ ? 1 : kMaxSeqs;
+ }
+ 
+ std::optional<int32_t> CellCache::seq_new() {
++  if (single_seq_ring_ && reserved_ != 0) {
++    return std::nullopt;
++  }
+   for (int32_t seq_id = 0; seq_id < kMaxSeqs; ++seq_id) {
+     if (!live(seq_id)) {
+       reserved_ |= bit(seq_id);
+@@ -103,7 +127,7 @@ std::optional<int32_t> CellCache::seq_new() {
+ std::optional<int32_t> CellCache::seq_clone(
+     int32_t src,
+     std::optional<int> upto) {
+-  if (!valid_seq(src) || info_[src].count == 0) {
++  if (single_seq_ring_ || !valid_seq(src) || info_[src].count == 0) {
+     return std::nullopt;
+   }
+   const std::optional<int32_t> dst = seq_new();
+@@ -136,6 +160,9 @@ bool CellCache::rewind(int32_t seq_id, int position) {
+       position > pos(seq_id)) {
+     return false;
+   }
++  if (single_seq_ring_ && pos(seq_id) - position > min_ring_slack_) {
++    return false;
++  }
+   drop_from(seq_id, position);
+   invalidate_steps();
+   return true;
+@@ -196,6 +223,9 @@ CellCache::place_step(int layer, const int32_t* positions, int length) {
+   if (!declared_ || length != static_cast<int>(step_seq_ids_.size())) {
+     return nullptr; // no declaration, or a token count disagreeing with it
+   }
++  if (single_seq_ring_ && length > min_ring_slack_ + 1) {
++    return nullptr; // step would overwrite its own sliding window
++  }
+   if (!continues(positions, length)) {
+     return nullptr; // a position a sequence already holds
+   }
+@@ -315,6 +345,57 @@ const CellStep& CellCache::step_for(int window) {
+   if (it != steps_.end()) {
+     return it->second;
+   }
++  if (window > 0) {
++    auto ring_it = window_ring_size_.find(window);
++    if (ring_it != window_ring_size_.end()) {
++      const int ring_size = ring_it->second;
++      CellStep step;
++      step.length = static_cast<int>(cells_.size());
++      step.read_len = ring_size;
++      step.cells.resize(step.length);
++      for (int i = 0; i < step.length; ++i) {
++        step.cells[i] = step_pos_[i] % ring_size;
++      }
++      if (dflash_block_size_) {
++        const int queries = std::max(1, *dflash_block_size_);
++        for (int row = step.length - queries; row < step.length; ++row) {
++          step.query_rows.push_back(row);
++        }
++      }
++      const int32_t max_pos = step_pos_.back();
++      const auto fill_ring_row = [&](int i, uint8_t* row) {
++        const int32_t tok_pos = step_pos_[i];
++        const int32_t oldest = std::max<int32_t>(0, tok_pos - window + 1);
++        const int32_t newest = dflash_block_size_
++            ? static_cast<int32_t>(std::min<int64_t>(
++                  max_pos, static_cast<int64_t>(tok_pos) + window - 1))
++            : tok_pos;
++        for (int32_t kp = oldest; kp <= newest; ++kp) {
++          row[kp % ring_size] = 1;
++        }
++      };
++      if (dflash_block_size_ && query_rows_only_) {
++        step.query_rows_only = true;
++        step.mask_bits.assign(
++            step.query_rows.size() * static_cast<size_t>(ring_size), 0);
++        for (size_t q = 0; q < step.query_rows.size(); ++q) {
++          fill_ring_row(
++              step.query_rows[q],
++              step.mask_bits.data() + q * static_cast<size_t>(ring_size));
++        }
++      } else {
++        step.mask_bits.assign(
++            static_cast<size_t>(step.length) * static_cast<size_t>(ring_size),
++            0);
++        for (int i = 0; i < step.length; ++i) {
++          fill_ring_row(
++              i, step.mask_bits.data() +
++                  static_cast<size_t>(i) * static_cast<size_t>(ring_size));
++        }
++      }
++      return steps_.emplace(window, std::move(step)).first->second;
++    }
++  }
+   CellStep step;
+   step.length = static_cast<int>(cells_.size());
+   step.read_len = used_end_;
+diff --git a/extension/llm/cache/cell_cache.h b/extension/llm/cache/cell_cache.h
+index 4d3aa16..1d8357c 100644
+--- a/extension/llm/cache/cell_cache.h
++++ b/extension/llm/cache/cell_cache.h
+@@ -94,6 +94,10 @@ class ET_EXPERIMENTAL CellCache : public Cache,
+ 
+   int free_cells() const;
+   int used_end() const;
++  // Per-layer ring row counts (0 = flat). Non-zero only in single-session ring mode.
++  const std::vector<int>& ring_rows() const {
++    return ring_rows_;
++  }
+ 
+   // -- CellStepper -------------------------------------------------------
+ 
+@@ -187,6 +191,10 @@ class ET_EXPERIMENTAL CellCache : public Cache,
+   std::vector<int32_t> step_pos_; // set when the step is placed
+   std::vector<int32_t> cells_; // the step's placement, shared by every layer
+   std::vector<int> windows_; // per layer; 0 = keeps all history
++  std::vector<int> ring_rows_; // per layer; 0 = flat
++  std::map<int, int> window_ring_size_; // window -> ring row count
++  bool single_seq_ring_ = false;
++  int min_ring_slack_ = 0;
+   // window -> step, memoized per forward. Node-based is required: a step
+   // handed to one layer must survive another layer's insert.
+   std::map<int, CellStep> steps_;
+diff --git a/extension/llm/cache/test/cache_test.cpp b/extension/llm/cache/test/cache_test.cpp
+index 51b6b04..929cd3c 100644
+--- a/extension/llm/cache/test/cache_test.cpp
++++ b/extension/llm/cache/test/cache_test.cpp
+@@ -1492,3 +1492,143 @@ TEST_F(CacheTest, CellRejectedDeclarationLeavesTheLastOneStanding) {
+   EXPECT_FALSE(c.ctl->declare_step({s0 + 5})); // never handed out
+   EXPECT_NE(c.place(0, {0}), nullptr);
+ }
++
++TEST_F(CacheTest, SingleSessionCellCacheRingsWindowedLayersCausal) {
++  CacheGeometry geometry{{flat_layer(), ring_layer(4)}};
++  CacheConfig cfg = config(32);
++  cfg.max_seqs = 1;
++  cfg.max_write = 4;
++  CellCache cache(geometry, cfg);
++
++  EXPECT_EQ(cache.ring_rows(), (std::vector<int>{0, 8}));
++  EXPECT_EQ(cache.max_seqs(), 1);
++  const auto seq = cache.seq_new();
++  ASSERT_TRUE(seq.has_value());
++  EXPECT_EQ(cache.seq_new(), std::nullopt);
++  EXPECT_EQ(cache.seq_clone(*seq, std::nullopt), std::nullopt);
++
++  // Oversized step (> min_ring_slack_ + 1 = 5) is refused without advancing.
++  {
++    const std::vector<int32_t> too_many(6, *seq);
++    const std::vector<int32_t> pos{0, 1, 2, 3, 4, 5};
++    ASSERT_TRUE(cache.declare_step(too_many));
++    EXPECT_EQ(cache.place_step(1, pos.data(), 6), nullptr);
++    EXPECT_EQ(cache.pos(*seq), 0);
++  }
++
++  // Step through positions 0..15 in chunks of 4, crossing wrap-around at 8.
++  for (int start = 0; start < 16; start += 4) {
++    const std::vector<int32_t> seq_ids(4, *seq);
++    const std::vector<int32_t> positions{
++        start, start + 1, start + 2, start + 3};
++    ASSERT_TRUE(cache.declare_step(seq_ids));
++
++    const auto* flat_step = cache.place_step(0, positions.data(), 4);
++    ASSERT_NE(flat_step, nullptr);
++    EXPECT_EQ(flat_step->read_len, start + 4);
++    for (int i = 0; i < 4; ++i) {
++      std::string expected(flat_step->read_len, '.');
++      for (int k = 0; k <= start + i; ++k) {
++        expected[k] = '1';
++      }
++      EXPECT_EQ(row(*flat_step, i), expected);
++    }
++
++    const auto* ring_step = cache.place_step(1, positions.data(), 4);
++    ASSERT_NE(ring_step, nullptr);
++    EXPECT_EQ(ring_step->read_len, 8);
++    EXPECT_FALSE(ring_step->query_rows_only);
++    for (int i = 0; i < 4; ++i) {
++      const int tok_pos = start + i;
++      EXPECT_EQ(ring_step->cells[i], tok_pos % 8);
++      std::string expected(8, '.');
++      const int oldest = std::max(0, tok_pos - 3);
++      for (int kp = oldest; kp <= tok_pos; ++kp) {
++        expected[kp % 8] = '1';
++      }
++      EXPECT_EQ(row(*ring_step, i), expected) << "tok_pos=" << tok_pos;
++    }
++    cache.end_step();
++  }
++
++  // Rewind beyond ring slack (4) is rejected; within slack succeeds.
++  EXPECT_EQ(cache.pos(*seq), 16);
++  EXPECT_FALSE(cache.rewind(*seq, 11));
++  EXPECT_TRUE(cache.rewind(*seq, 12));
++  EXPECT_EQ(cache.pos(*seq), 12);
++}
++
++TEST_F(CacheTest, SingleSessionDFlashCellCacheRingsWindowedLayersNonCausal) {
++  struct CompactDFlashCellCache : public CellCache {
++    CompactDFlashCellCache(const CacheGeometry& g, const CacheConfig& c)
++        : CellCache(g, c) {
++      mask_query_rows_only();
++    }
++  };
++
++  CacheGeometry geometry{{ring_layer(4)}};
++  geometry.dflash_block_size = 3;
++  CacheConfig cfg = config(32);
++  cfg.max_seqs = 1;
++  cfg.max_write = 4;
++
++  for (const bool compact : {false, true}) {
++    SCOPED_TRACE(compact ? "query_rows_only" : "full_mask");
++    std::unique_ptr<CellCache> owned = compact
++        ? std::unique_ptr<CellCache>(
++              std::make_unique<CompactDFlashCellCache>(geometry, cfg))
++        : std::make_unique<CellCache>(geometry, cfg);
++    CellCache& cache = *owned;
++
++    EXPECT_EQ(cache.ring_rows(), (std::vector<int>{8}));
++    EXPECT_EQ(cache.max_seqs(), 1);
++    const auto seq = cache.seq_new();
++    ASSERT_TRUE(seq.has_value());
++    EXPECT_EQ(cache.seq_new(), std::nullopt);
++    EXPECT_EQ(cache.seq_clone(*seq, std::nullopt), std::nullopt);
++
++    // 2 context tokens + 3 draft block tokens = 5 (<= slack + 1 = 5), then
++    // rewind the 3 draft tokens; repeat 6 times to cross wrap-around cleanly.
++    for (int iter = 0; iter < 6; ++iter) {
++      const int start = iter * 2;
++      const std::vector<int32_t> seq_ids(5, *seq);
++      const std::vector<int32_t> positions{
++          start, start + 1, start + 2, start + 3, start + 4};
++      ASSERT_TRUE(cache.declare_step(seq_ids));
++      const auto* step = cache.place_step(0, positions.data(), 5);
++      ASSERT_NE(step, nullptr);
++      EXPECT_EQ(step->read_len, 8);
++      EXPECT_EQ(step->query_rows, (std::vector<int32_t>{2, 3, 4}));
++      EXPECT_EQ(step->query_rows_only, compact);
++      EXPECT_EQ(
++          step->mask_bits.size(),
++          static_cast<size_t>(compact ? 3 * 8 : 5 * 8));
++      for (int i = 0; i < 5; ++i) {
++        EXPECT_EQ(step->cells[i], positions[i] % 8);
++      }
++      const int max_pos = positions.back();
++      for (size_t q = 0; q < step->query_rows.size(); ++q) {
++        const int query_row = step->query_rows[q];
++        const int tok_pos = positions[query_row];
++        const int oldest = std::max(0, tok_pos - 3);
++        const int newest = std::min(max_pos, tok_pos + 3);
++        std::string expected(8, '.');
++        for (int kp = oldest; kp <= newest; ++kp) {
++          expected[kp % 8] = '1';
++        }
++        const int mask_idx = compact ? static_cast<int>(q) : query_row;
++        const uint8_t* bits = step->mask_bits.data() + mask_idx * 8;
++        std::string actual;
++        actual.reserve(8);
++        for (int j = 0; j < 8; ++j) {
++          actual.push_back(bits[j] ? '1' : '.');
++        }
++        EXPECT_EQ(actual, expected)
++            << "iter=" << iter << " query_row=" << query_row;
++      }
++      cache.end_step();
++      ASSERT_TRUE(cache.rewind(*seq, start + 2));
++      EXPECT_EQ(cache.pos(*seq), start + 2);
++    }
++  }
++}

@@ -8,8 +8,8 @@
 | ROCm sdk wheels | runtime pinned `10.2.0` (10.0.0/10.1.0/10.2.0 all have Linux wheels; corrected 2026-12-23 — the earlier win-only claim came from a truncated index page); soname gate in install script proves `libamdhip64.so.7`/`libhipblas.so.3`/`librocblas.so.5` present. Source build used `rocm-sdk-{core,libraries,devel}==10.0.0` |
 | Base image | **Ubuntu 26.04 default** (python 3.14.4, glibc 2.43; gates passed incl. import under 3.14). Upstream recommends no OS (floors: glibc 2.34, py 3.11). The `:0.1.0rc7-u2404` fallback image was removed 2026-12-23 to free disk for the ExecuTorch source build; rebuildable from `.devops/muse-inference-rocm.Dockerfile` with `BASE_IMAGE=docker.io/library/ubuntu:24.04` |
 | ARG quirk | this BuildKit truncates space-containing ARG defaults at first space (probe-verified); `ROCM_DEVICE_ARCHS` is comma-separated for that reason |
-| Build | **DONE** on .101: `muse-inference-rocm:0.1.0rc7` (slim gfx1100 build, 6.13 GB; soname gate passed). Prototype images built 2026-12-23 from source: `muse-inference-rocm:0.1.0rc7-kvq4` and `muse-inference-rocm:0.1.0rc7-kvq4-init128k` |
-| Deploy | **No compose/Portainer deployment** (compose service still gated behind `profiles: ["deploy"]`). Standalone test container `muse-rocm-smoke` runs on .101 port 18080 (currently from `:0.1.0rc7-kvq4-init128k`) |
+| Build | **DONE** on .101: `muse-inference-rocm:0.1.0rc7` (slim gfx1100 base, 6.13 GB); patched images built from ExecuTorch `3c0b0e2a` + PR #27286 + PR #27287: **`muse-inference-rocm:0.1.0rc7-pr27286-pr27287` / `muse-inference-rocm:latest`** (6.22 GB) |
+| Deploy | **No compose/Portainer deployment** (compose service still gated behind `profiles: ["deploy"]`). Standalone test container `muse-rocm-smoke` runs on .101 port 18080 from **`muse-inference-rocm:latest`** |
 | Model pull | runtime step, not in image (~19.8 GB) |
 
 ## Smoke test (2026-12-23, XTX / gfx1100)
@@ -48,7 +48,15 @@ See `benchmark/2026-12-23-muse-rocm-xtx/KV-CEILING-EXPERIMENTS.md`. Summary:
   prompt (200, total 129,947) and passed the V1 vision check. At 130K the DFlash
   draft cache cannot grow (speculation falls back to 0 proposals); short contexts
   keep DFlash.
-- Current container: `muse-rocm-smoke` from `muse-inference-rocm:0.1.0rc7-kvq4-init128k`,
-  full config (`smoke-config.toml` + `--native-kv-storage q4_1` in config,
-  `--concurrency 1 --prefix-cache-entries 0`), port 18080, idle ~23.69 GB used
-  (131,072-row pool preallocated).
+- Current image/container: `muse-rocm-smoke` from **`muse-inference-rocm:latest`** (`0.1.0rc7-pr27286-pr27287`, patches in `patches/`),
+  full config (`smoke-config.toml`, `--native-kv-storage q4_1`, `--concurrency 1 --prefix-cache-entries 0`, no `--offgraph_initial_capacity` wrapper), port 18080.
+
+## Upstream PRs merged into `:latest` (2026-12-24)
+
+- **PR #27286** (`patches/pr27286-swa-ring-cell-cache.patch`): https://github.com/pytorch/executorch/pull/27286 — single-session SWA ring buffers in `CellCache` (base 39/52 + DFlash2 5/5 layers in FP16, 4096 rows) + draft KV config propagation.
+- **PR #27287** (`patches/pr27287-kv-conditional-host-stage.patch`): https://github.com/pytorch/executorch/pull/27287 — conditional host-staged KV pool growth fallback (`plan_kv_growth`).
+- Rebuild scripts: `scripts/build-patched-worker.sh` + `scripts/build-rocm-image.sh` (`.devops/muse-inference-rocm-patched.Dockerfile`).
+
+## TODO
+
+- [x] 把 DFlash2 的 5 个 `window=2048` 层（`head_dim=128`, `kv_heads=8`）也做成 SWA 环形缓存（已合入 `pytorch/executorch#27286` 并打包进 `muse-inference-rocm:latest`）

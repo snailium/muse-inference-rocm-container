@@ -119,6 +119,126 @@ prefix-cache-entries 0):
   at first growth; freeing the vision tower would likely let it continue — not
   tested).
 
+## Test 4 — SWA ring buffer (base) + Q4_1/pre-alloc (draft) + conditional host-staged growth
+
+Patch (`test4-swa-dflashq4/swa-dflashq4-hoststage.patch`, 10 files, +247/−10
+against ExecuTorch `3c0b0e2a0cee5d5915c3f3c3ab3261b74d01d574`):
+
+1. **Plan 1 — DFlash draft Q4_1 KV + pre-allocation** (`DFlashDraft.{h,cpp}`,
+   `NativeDFlashDrafter.{h,cpp}`, `NativeDFlashExecutor.cpp`): propagate the
+   configured quantized KV storage (`q4_1`) and initial capacity to the draft's
+   `GgmlCellCache` (expanding `initial_capacity` to `cells = max_session_tokens
+   + block = 131088` when pre-allocating full context). Draft KV drops from
+   20,480 B/token (FP16) to **6,400 B/token** (Q4_1, ~0.84 GB at 131,088 rows).
+2. **Plan 2 — Base 39-layer SWA ring buffer (single-session mode)**
+   (`cell_cache.{h,cpp}`, `native_executor.cpp`, `GgmlCache.cpp`,
+   `GgmlExecutor.cpp`): enable ring buffers in `CellCache` when `max_seqs == 1`
+   and `!dflash_block_size`, sizing each `window=2048` layer to
+   `window + max(window, max_write) = 4096` rows (2048-token slack for prefill
+   steps and speculative `rewind()`). Base keeps upstream
+   `full_attention_storage`: 13 full-attention layers in Q4_1 (~0.55 GB at 128K),
+   **39 windowed layers back at full FP16** (~163.6 MB total). Fixed
+   `GgmlExecutor.cpp` `checked_offgraph_step()` to pass `used_end()` instead of
+   layer 0's ringed `read_len`.
+3. **Plan 4 — Conditional host-staged reallocation** (`GgmlCache.cpp`): in
+   `GgmlKvPool::reserve()`, stage to host RAM, free the old GPU buffer, allocate
+   the new buffer, and restore **only** when `free - headroom < target_bytes`
+   (direct device-to-device growth stays the fast path whenever VRAM suffices).
+
+Metadata note: `dflash2.ptn` also declares `get_windows: [2048, 2048, 2048, 2048, 2048]`
+(`head_dim=128`, `kv_heads=8`, 5 layers). Ringing the draft itself is an
+additional future lever if even more VRAM headroom is needed.
+
+### 4a. Dynamic growth (`muse-inference-rocm:0.1.0rc7-swa-dflashq4`, NO wrapper)
+
+Full stack (`vision.ptn` + DFlash2 + `q4_1` + `--concurrency 1 --prefix-cache-entries 0`):
+- Startup OK: `q4_1 KV on 13 of 52 layers (full attention)`,
+  `39 of 52 cell-cache layers use ring buffers (4096 rows)`,
+  `dflash: draft KV config: storage=q4_1 initial_capacity=-1`,
+  draft `5 of 5 layers store packed quantized K/V`, `2/2` constants shared.
+- Idle VRAM: used **21,432,041,472 B**, free **4,320,985,088 B**.
+- Short `PONG`: `200` in `0.89 s`, `content: "PONG"`, session 1
+  `proposed 45 accepted 24 verifies 3` (53.3%).
+- 129,917-token prompt (`max_tokens=32`): **`200` in `202.90 s`** (42% faster
+  than Test 3+2's 349.19 s). Zero `capacity_error`, zero `observe failed`.
+  Session 2 DFlash2 at 128K: `proposed 75 accepted 28 verifies 5` (37.3%,
+  5.6 accepted/verify). Host staging did not need to trigger because direct
+  growth fit with ~2.14 GB free.
+- 128K streaming decode (256 tokens): `ttft=203.47 s`, `decode=4.77 s`
+  (**~53.7 tok/s** at 128K!), session 5 `proposed 735 accepted 207 verifies 49`
+  (4.22 accepted/verify).
+- Vision check (`open-webui-demo.png`, 256 tokens): `ttft=2.46 s`, `decode=2.3 s`
+  (`proposed 570 accepted 225 verifies 38`).
+- Final VRAM after 128K + Vision: used **23,736,512,512 B**, free **2,016,514,048 B**.
+
+### 4b. Pre-allocated 128K (`muse-inference-rocm:0.1.0rc7-swa-dflashq4-init128k`)
+
+Same patched worker + `--offgraph_initial_capacity=131072` wrapper (now running
+as `muse-rocm-smoke` on port 18080):
+- Startup OK (~19 s): `dflash: draft KV config: storage=q4_1 initial_capacity=131072`.
+  Both Base (131,072 flat / 4,096 ring) and Draft (131,088 rows Q4_1) are
+  pre-allocated at startup.
+- Idle VRAM: used **23,471,497,216 B**, free **2,281,529,344 B** (218 MB lower
+  than Test 3+2 even with the full 128K draft cache pre-allocated and 39 base
+  windowed layers in FP16).
+- Short `PONG`: `200` in `0.85 s`, `content: "PONG"`, session 1
+  `proposed 45 accepted 24 verifies 3`.
+- Vision (`open-webui-demo.png`, `max_tokens=512`, `reasoning_effort="low"`):
+  `200` in `5.41 s`, accurate 2-sentence description, session 2
+  `proposed 570 accepted 213 verifies 38`.
+- **128K 3-needle Needle-in-a-Haystack** (`prompt_tokens=129,077`,
+  `completion_tokens=208`, `total_tokens=129,285`, `wall=208.53 s`,
+  `finish=stop`):
+  - `AMBER-7391` (start): **PASS**
+  - `COBALT-4826` (middle): **PASS**
+  - `JADE-9154` (end): **PASS**
+  - DFlash2 at 128K (session 3): `proposed 690 accepted 162 verifies 46`
+    (3.52 accepted/verify, zero errors).
+- Final VRAM after 128K + Vision: used **23,856,877,568 B**, free **1,896,148,992 B**.
+
+Evidence: `test4-swa-dflashq4/` (`swa-dflashq4-hoststage.patch`, `testb_server_logs.txt`).
+
+## Test 5 — PR-ready split: Base + DFlash2 SWA ring buffers (NO Plan 4, NO wrapper)
+
+Cleanly split into two independent patches against ExecuTorch `3c0b0e2a0cee5d5915c3f3c3ab3261b74d01d574`
+(under `pr-patches/`):
+- **PR #1** (`pr1-cellcache-swa-ring-dflash-kv.patch`, 10 files, +178/−10):
+  single-session SWA ring buffers in `CellCache` for **both** base (39/52 layers,
+  FP16, 4096 rows) and DFlash2 (5/5 layers, FP16, 4096 rows ≈ 80 MiB, allocated
+  once at startup), `used_end()` fix, and `DFlashDraft` propagation of
+  `max_seqs`/`full_attention_storage`/`initial_capacity`.
+- **PR #2** (`pr2-ggml-kv-conditional-host-stage.patch`, 1 file, 4.7 KB):
+  isolated conditional host-staged reallocation in `GgmlKvPool::reserve()` (Plan 4).
+  Verified `git apply --check` clean on top of PR #1.
+
+Built and tested **PR #1 alone** (`muse-inference-rocm:0.1.0rc7-swa-ring-both`,
+no `--offgraph_initial_capacity` wrapper, no Plan 4; now running as
+`muse-rocm-smoke` on port 18080):
+- Startup OK (**13.5 s**): `q4_1 KV on 13 of 52 layers (full attention)`,
+  `39 of 52 cell-cache layers use ring buffers (4096 rows)`,
+  `5 of 5 cell-cache layers use ring buffers (4096 rows)` (draft FP16), `2/2`
+  constants shared.
+- Idle VRAM: used **21,511,643,136 B**, free **4,241,383,424 B**.
+- Short `PONG`: `200` in `0.76 s`, `content: "PONG"`, session 1
+  `proposed 45 accepted 24 verifies 3`.
+- Vision (`open-webui-demo.png`, `max_tokens=512`, `reasoning_effort="low"`):
+  `200` in **`4.76 s`**, accurate 2-sentence description, session 2
+  `proposed 570 accepted 213 verifies 38`.
+- **128K 3-needle Needle-in-a-Haystack** (`prompt_tokens=129,077`,
+  `completion_tokens=207`, `total_tokens=129,284`, `wall=203.77 s`,
+  `finish=stop`):
+  - `AMBER-7391` (start): **PASS**
+  - `COBALT-4826` (middle): **PASS**
+  - `JADE-9154` (end): **PASS**
+  - DFlash2 at 128K (session 3): `proposed 750 accepted 157 verifies 50`
+    (zero errors, zero `observe failed`).
+- Flush `OK`: `200` in `0.54 s` (`proposed 75 accepted 17 verifies 5`).
+- **Final VRAM after 129.3K + Vision + DFlash2**: used **22,448,967,680 B**,
+  free **3,304,058,880 B** (**3.30 GB free**, +1.41 GB over Test 4b!).
+
+Evidence: `pr-patches/` (`pr1-cellcache-swa-ring-dflash-kv.patch`,
+`pr2-ggml-kv-conditional-host-stage.patch`, `test5_server_logs.txt`).
+
 ## Summary
 
 | Config | Ceiling (rows) | 128K? | Notes |
@@ -129,6 +249,9 @@ prefix-cache-entries 0):
 | Stock + initial 131072, no vision, DFlash | 131,072 | untested at 130K | 0.63 GB free idle |
 | Patched 52/52 Q4_1, no initial knob | ~65,536 | no | 16,640 B/token; growth transient |
 | Patched 52/52 Q4_1 + initial 131072 | 131,072 | **yes** | 2.18 GB KV; 129,947 total OK; DFlash draft fails at 128K |
+| Patched SWA ring (base FP16/Q4_1) + Draft Q4_1 + host-stage (dynamic) | 131,072 | **yes (full stack)** | **202.9 s prefill, ~53.7 tok/s decode, DFlash2 active at 128K**, 2.02 GB free after 128K+vision |
+| Patched SWA ring (base FP16/Q4_1) + Draft Q4_1 + host-stage + init 131072 | 131,072 | **yes (full stack)** | **3/3 NIAH PASS at 129K, Vision PASS, DFlash2 active (3.52 acc/verify)**, 2.28 GB free idle / 1.90 GB free after 128K+vision |
+| **PR #1: SWA ring (base + DFlash2, FP16), no wrapper, no Plan 4** | 131,072 | **yes (full stack)** | **13.5 s startup, 203.8 s prefill, 3/3 NIAH PASS, Vision PASS, DFlash2 active**, 4.24 GB free idle / **3.30 GB free** after 129.3K+vision |
 
 Reproduce: use the saved patch `test3-patch/kvq4-windowed.patch`, wrapper
 `scripts/worker-initial-capacity-wrapper.sh`, and build the image from a source
