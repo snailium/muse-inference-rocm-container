@@ -252,12 +252,20 @@ Evidence: `pr-patches/` (`pr1-cellcache-swa-ring-dflash-kv.patch`,
 | Patched SWA ring (base FP16/Q4_1) + Draft Q4_1 + host-stage (dynamic) | 131,072 | **yes (full stack)** | **202.9 s prefill, ~53.7 tok/s decode, DFlash2 active at 128K**, 2.02 GB free after 128K+vision |
 | Patched SWA ring (base FP16/Q4_1) + Draft Q4_1 + host-stage + init 131072 | 131,072 | **yes (full stack)** | **3/3 NIAH PASS at 129K, Vision PASS, DFlash2 active (3.52 acc/verify)**, 2.28 GB free idle / 1.90 GB free after 128K+vision |
 | **PR #1: SWA ring (base + DFlash2, FP16), no wrapper, no Plan 4** | 131,072 | **yes (full stack)** | **13.5 s startup, 203.8 s prefill, 3/3 NIAH PASS, Vision PASS, DFlash2 active**, 4.24 GB free idle / **3.30 GB free** after 129.3K+vision |
+| **`:latest` (`0.1.0rc7-pr27286-pr27287`: PR #27286 + PR #27287)** | 131,072 | **yes (full stack)** | **12.3 s startup, 203.65 s prefill, 3/3 NIAH PASS, Vision PASS (4.74 s), DFlash2 active**, 4.24 GB free idle / **3.30 GB free** after 129.3K+vision |
 
-Reproduce: use the saved patch `test3-patch/kvq4-windowed.patch`, wrapper
-`scripts/worker-initial-capacity-wrapper.sh`, and build the image from a source
-checkout of ExecuTorch `3c0b0e2a…` with the ROCm 10.0 devel SDK. The final image
-is tagged `muse-inference-rocm:0.1.0rc7-kvq4-init128k`; container
-`muse-rocm-smoke` is currently running from it on port 18080.
+Upstream PRs:
+- **PR #27286**: https://github.com/pytorch/executorch/pull/27286 (`patches/pr27286-swa-ring-cell-cache.patch`)
+- **PR #27287**: https://github.com/pytorch/executorch/pull/27287 (`patches/pr27287-kv-conditional-host-stage.patch`)
+
+Reproduce (`:latest`): run `scripts/build-patched-worker.sh` against an
+ExecuTorch `3c0b0e2a…` checkout (applies `patches/*.patch`), then run
+`SKIP_BASE=1 PAYLOAD_DIR=/path/to/mi/python/src/muse_inference ./scripts/build-rocm-image.sh`
+(uses `.devops/muse-inference-rocm-patched.Dockerfile`). Container
+`muse-rocm-smoke` is currently running from `muse-inference-rocm:latest` on
+port 18080. (Earlier `test3-patch/kvq4-windowed.patch` +
+`scripts/worker-initial-capacity-wrapper.sh` are retained as historical
+prototype artifacts.)
 
 ### Build recipe (as run)
 

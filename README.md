@@ -86,22 +86,31 @@ Two deployment routes for the model artifacts (the image NEVER contains them):
    is still unmeasured (download.py uses HF-style `scan_cache_dir`); measure it
    in the throwaway container before relying on this route.
 
-## 128K KV prototype on a 24 GB XTX
+## 128K full-stack image on a 24 GB XTX (`:latest`)
 
 Stock rc7 on this card has a ~32.7k-token KV ceiling (`device_memory_exhausted`).
-The prototype image `muse-inference-rocm:0.1.0rc7-kvq4-init128k` combines:
+The current image `muse-inference-rocm:latest` (`0.1.0rc7-pr27286-pr27287`)
+overlays a source-built ExecuTorch `3c0b0e2a` worker with two upstream PRs:
 
-- a source-built ExecuTorch worker with Q4_1 KV on **all 52 layers** (the 39
-  windowed-2048 layers previously stayed FP16; see
-  `benchmark/2026-12-23-muse-rocm-xtx/test3-patch/kvq4-windowed.patch`), and
-- a worker wrapper that passes `--offgraph_initial_capacity=131072` so the pool
-  is pre-sized instead of hitting the geometric-growth reallocation cliff.
+- **`patches/pr27286-swa-ring-cell-cache.patch`**
+  (https://github.com/pytorch/executorch/pull/27286): single-session SWA ring
+  buffers in `CellCache` for **both** base (39/52 layers, FP16, 4096 rows) and
+  DFlash2 (5/5 layers, FP16, 4096 rows ≈ 80 MiB), `used_end()` fix, and draft KV
+  config propagation.
+- **`patches/pr27287-kv-conditional-host-stage.patch`**
+  (https://github.com/pytorch/executorch/pull/27287): conditional host-staged KV
+  pool growth fallback (`plan_kv_growth`) triggered only when direct
+  device-to-device doubling does not fit within `free - headroom`.
+
+No `--offgraph_initial_capacity` wrapper is required. Rebuild from source with
+`scripts/build-patched-worker.sh` followed by
+`SKIP_BASE=1 PAYLOAD_DIR=/path/to/mi/python/src/muse_inference ./scripts/build-rocm-image.sh`.
 
 ```bash
 docker run -d --name muse-rocm-smoke \
   --device /dev/kfd --device /dev/dri/renderD129 \
   -v /models:/models:ro -p 18080:8000 \
-  muse-inference-rocm:0.1.0rc7-kvq4-init128k serve \
+  muse-inference-rocm:latest serve \
   --native-device gpu \
   --model /models/muse-glimmer-1.5-native/model.ptn \
   --host 0.0.0.0 --port 8000 \
@@ -109,12 +118,13 @@ docker run -d --name muse-rocm-smoke \
   --native-dflash-stats --concurrency 1 --prefix-cache-entries 0
 ```
 
-Measured: full stack starts (idle ~23.69 GB VRAM), a 129,943-token prompt
-returns HTTP 200 (total 129,947; 349 s), and the V1 image task still passes.
-At that length the DFlash draft's own cache cannot grow, so speculative decoding
-falls back to non-DFlash for 128K requests; short contexts keep DFlash. Details,
-all numbers and the simpler stock alternatives (e.g. stock + initial capacity
-with `--no-dflash`, which also serves 129,943 tokens) are in
+Measured on RX 7900 XTX 24 GiB (`--concurrency 1 --prefix-cache-entries 0`,
+`--native-kv-storage q4_1`): startup **12.3 s** (idle 21.51 GB used / **4.24 GB
+free**), Vision (`open-webui-demo.png`) **4.74 s** PASS, 128K 3-needle NIAH
+(`129,077` prompt / `129,284` total) **203.65 s** with **3/3 PASS**, DFlash2
+active at 128K (`proposed 750 accepted 157 verifies 50`, zero errors), and
+**3.30 GB VRAM free** after 129.3K + Vision + DFlash2. Full experiment history
+(including earlier `kvq4-init128k` prototype runs) is in
 `benchmark/2026-12-23-muse-rocm-xtx/KV-CEILING-EXPERIMENTS.md`.
 
 ## Upstream references

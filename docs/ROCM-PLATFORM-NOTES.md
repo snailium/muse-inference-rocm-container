@@ -106,9 +106,20 @@ Full write-up and evidence: `benchmark/2026-12-23-muse-rocm-xtx/KV-CEILING-EXPER
   and passes the V1 vision check. Caveat: at 130K the DFlash draft's own cache
   cannot grow (`NativeDFlashDrafter: observe failed`), so speculation falls back
   to 0 proposed tokens; short contexts still use DFlash normally.
-- Resulting images: `muse-inference-rocm:0.1.0rc7-kvq4` (patched payload) and
+- Resulting prototype images: `muse-inference-rocm:0.1.0rc7-kvq4` (patched payload) and
   `muse-inference-rocm:0.1.0rc7-kvq4-init128k` (patched payload + wrapper).
-- The true SWA-ring fix belongs in ExecuTorch's batched `GgmlCellCache` (the
-  single-sequence `GgmlSequenceCache` already rings windowed layers, but cell
-  cache intentionally stores every cell and masks to the window); the
-  quantization patch is a prototype with that design limitation documented.
+- **Resolved in `:latest` (2026-12-24, ExecuTorch PR #27286 + PR #27287):**
+  - https://github.com/pytorch/executorch/pull/27286 (`patches/pr27286-swa-ring-cell-cache.patch`):
+    single-session SWA ring buffers in `CellCache` for both base (39/52 layers,
+    FP16, 4096 rows) and DFlash2 (5/5 layers, FP16, 4096 rows ≈ 80 MiB;
+    `dflash2.ptn` also declares `get_windows: [2048]*5`), `used_end()` fix, and
+    draft KV config propagation.
+  - https://github.com/pytorch/executorch/pull/27287 (`patches/pr27287-kv-conditional-host-stage.patch`):
+    conditional host-staged KV pool growth fallback (`plan_kv_growth`) triggered
+    only when direct device-to-device doubling cannot fit within `free - headroom`.
+  - Combined image `muse-inference-rocm:0.1.0rc7-pr27286-pr27287` / `:latest`
+    (no `--offgraph_initial_capacity` wrapper): startup 12.3 s, idle 21.51 GB
+    used / **4.24 GB free**, 128K 3-needle NIAH (`129,077` / `129,284`) **203.65 s**
+    with **3/3 PASS**, Vision PASS (4.74 s), DFlash2 active at 128K
+    (`proposed 750 accepted 157 verifies 50`), and **3.30 GB VRAM free** after
+    129.3K + Vision + DFlash2.
