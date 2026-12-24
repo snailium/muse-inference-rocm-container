@@ -1,0 +1,1607 @@
+{
+  "collected_at": "2026-12-24T09:38:18.360827+00:00",
+  "hostname": "home-ai",
+  "collection_note": "Collected from inside a container (/.dockerenv present, overlay rootfs); /proc, /sys and DMI are host-visible, so CPU/memory/disks/GPU reflect the physical host, while the OS userspace is the container image. Host kernel is Ubuntu-based (see operating_system.kernel).",
+  "host": {
+    "system_vendor": "ASUS",
+    "product_name": "System Product Name",
+    "product_version": "System Version",
+    "product_serial": null,
+    "board_vendor": "ASUSTeK COMPUTER INC.",
+    "board_name": "Pro WS X570-ACE",
+    "board_version": "Rev X.0x",
+    "board_serial": null,
+    "bios_vendor": "American Megatrends Inc.",
+    "bios_version": "5601",
+    "bios_date": "08/18/2026",
+    "bios_release": "5.17",
+    "chassis_type": "3",
+    "chassis_vendor": "Default string",
+    "is_container": true,
+    "container_evidence": [
+      "/.dockerenv"
+    ],
+    "dmi_raw": {
+      "bios_date": "08/18/2026",
+      "uevent": "MODALIAS=dmi:bvnAmericanMegatrendsInc.:bvr5601:bd08/18/2026:br5.17:svnASUS:pnSystemProductName:pvrSystemVersion:rvnASUSTeKCOMPUTERINC.:rnProWSX570-ACE:rvrRevX.0x:cvnDefaultstring:ct3:cvrDefaultstring:skuSKU:pfaTobefilledbyO.E.M.:",
+      "product_name": "System Product Name",
+      "chassis_vendor": "Default string",
+      "chassis_asset_tag": "Default string",
+      "sys_vendor": "ASUS",
+      "bios_version": "5601",
+      "bios_release": "5.17",
+      "product_version": "System Version",
+      "board_vendor": "ASUSTeK COMPUTER INC.",
+      "chassis_version": "Default string",
+      "product_sku": "SKU",
+      "chassis_type": "3",
+      "product_family": "To be filled by O.E.M.",
+      "bios_vendor": "American Megatrends Inc.",
+      "board_asset_tag": "Default string",
+      "board_version": "Rev X.0x",
+      "modalias": "dmi:bvnAmericanMegatrendsInc.:bvr5601:bd08/18/2026:br5.17:svnASUS:pnSystemProductName:pvrSystemVersion:rvnASUSTeKCOMPUTERINC.:rnProWSX570-ACE:rvrRevX.0x:cvnDefaultstring:ct3:cvrDefaultstring:skuSKU:pfaTobefilledbyO.E.M.:",
+      "board_name": "Pro WS X570-ACE"
+    }
+  },
+  "operating_system": {
+    "pretty_name": "Debian GNU/Linux 12 (bookworm)",
+    "name": "Debian GNU/Linux",
+    "version_id": "12",
+    "version": "12 (bookworm)",
+    "codename": "bookworm",
+    "id": "debian",
+    "debian_version": "12.15",
+    "kernel": {
+      "release": "7.0.0-48-generic",
+      "version": "#48-Ubuntu SMP PREEMPT_DYNAMIC Wed Dec  2 13:12:37 UTC 2026",
+      "sysname": "Linux",
+      "machine": "x86_64",
+      "architecture": "x86_64",
+      "uname_a": "Linux home-ai 7.0.0-48-generic #48-Ubuntu SMP PREEMPT_DYNAMIC Wed Dec  2 13:12:37 UTC 2026 x86_64 ",
+      "cmdline": "BOOT_IMAGE=/boot/vmlinuz-7.0.0-48-generic root=UUID=8153bcf1-1c55-4389-bf37-bfc449f9c523 ro pcie_aspm=off net.ifnames=0 biosdevname=0 crashkernel=2G-4G:320M,4G-32G:512M,32G-64G:1024M,64G-128G:2048M,128G-:4096M"
+    },
+    "timezone": "Etc/UTC",
+    "uptime_seconds": 880505.4,
+    "uptime_human": "10d 4h 35m",
+    "load_average_1m_5m_15m": [
+      1.61,
+      1.5,
+      1.5
+    ]
+  },
+  "cpu": {
+    "model_name": "AMD Ryzen 7 5700X 8-Core Processor",
+    "vendor_id": "AuthenticAMD",
+    "family": "25",
+    "model": "33",
+    "stepping": "2",
+    "microcode": "0xa201213",
+    "architecture": "x86_64",
+    "sockets": 1,
+    "cores_per_socket": 8,
+    "threads_per_core": 2,
+    "logical_cpus": 16,
+    "online_cpus": "0-15",
+    "physical_cpus": 8,
+    "max_mhz": 4665.835,
+    "min_mhz": 562.149,
+    "current_freq_mhz": {
+      "min": 1742.662,
+      "max": 4650.028,
+      "per_cpu": [
+        4650.028,
+        3726.024,
+        3718.745,
+        1742.662,
+        1742.662,
+        3632.995,
+        3675.107,
+        1742.662,
+        1742.662,
+        1742.662,
+        1742.662,
+        1742.662,
+        1742.662,
+        1742.662,
+        3721.208,
+        1742.662
+      ]
+    },
+    "bogomips": "6800.05",
+    "virtualization": "AMD-V",
+    "cache": {
+      "L1 Data": {
+        "size": "32K",
+        "shared_cpu_list": "0,8"
+      },
+      "L1 Instruction": {
+        "size": "32K",
+        "shared_cpu_list": "0,8"
+      },
+      "L2 Unified": {
+        "size": "512K",
+        "shared_cpu_list": "0,8"
+      },
+      "L3 Unified": {
+        "size": "32768K",
+        "shared_cpu_list": "0-15"
+      }
+    },
+    "flags": [
+      "fpu",
+      "vme",
+      "de",
+      "pse",
+      "tsc",
+      "msr",
+      "pae",
+      "mce",
+      "cx8",
+      "apic",
+      "sep",
+      "mtrr",
+      "pge",
+      "mca",
+      "cmov",
+      "pat",
+      "pse36",
+      "clflush",
+      "mmx",
+      "fxsr",
+      "sse",
+      "sse2",
+      "ht",
+      "syscall",
+      "nx",
+      "mmxext",
+      "fxsr_opt",
+      "pdpe1gb",
+      "rdtscp",
+      "lm",
+      "constant_tsc",
+      "rep_good",
+      "nopl",
+      "xtopology",
+      "nonstop_tsc",
+      "cpuid",
+      "extd_apicid",
+      "aperfmperf",
+      "rapl",
+      "pni",
+      "pclmulqdq",
+      "monitor",
+      "ssse3",
+      "fma",
+      "cx16",
+      "sse4_1",
+      "sse4_2",
+      "x2apic",
+      "movbe",
+      "popcnt",
+      "aes",
+      "xsave",
+      "avx",
+      "f16c",
+      "rdrand",
+      "lahf_lm",
+      "cmp_legacy",
+      "svm",
+      "extapic",
+      "cr8_legacy",
+      "abm",
+      "sse4a",
+      "misalignsse",
+      "3dnowprefetch",
+      "osvw",
+      "ibs",
+      "skinit",
+      "wdt",
+      "tce",
+      "topoext",
+      "perfctr_core",
+      "perfctr_nb",
+      "bpext",
+      "perfctr_llc",
+      "mwaitx",
+      "cpb",
+      "cat_l3",
+      "cdp_l3",
+      "hw_pstate",
+      "ssbd",
+      "mba",
+      "ibrs",
+      "ibpb",
+      "stibp",
+      "vmmcall",
+      "fsgsbase",
+      "bmi1",
+      "avx2",
+      "smep",
+      "bmi2",
+      "erms",
+      "invpcid",
+      "cqm",
+      "rdt_a",
+      "rdseed",
+      "adx",
+      "smap",
+      "clflushopt",
+      "clwb",
+      "sha_ni",
+      "xsaveopt",
+      "xsavec",
+      "xgetbv1",
+      "xsaves",
+      "cqm_llc",
+      "cqm_occup_llc",
+      "cqm_mbm_total",
+      "cqm_mbm_local",
+      "user_shstk",
+      "clzero",
+      "irperf",
+      "xsaveerptr",
+      "rdpru",
+      "wbnoinvd",
+      "arat",
+      "npt",
+      "lbrv",
+      "svm_lock",
+      "nrip_save",
+      "tsc_scale",
+      "vmcb_clean",
+      "flushbyasid",
+      "decodeassists",
+      "pausefilter",
+      "pfthreshold",
+      "avic",
+      "v_vmsave_vmload",
+      "vgif",
+      "v_spec_ctrl",
+      "umip",
+      "pku",
+      "ospke",
+      "vaes",
+      "vpclmulqdq",
+      "rdpid",
+      "overflow_recov",
+      "succor",
+      "smca",
+      "fsrm",
+      "debug_swap"
+    ],
+    "cpufreq": {
+      "driver": "amd-pstate-epp",
+      "governor": "powersave",
+      "boost": "1"
+    },
+    "numa_nodes": 1,
+    "numa_node0_cpus": "0-15"
+  },
+  "memory": {
+    "total_bytes": 65177120768,
+    "total_human": "60.70 GiB",
+    "free_bytes": 8208101376,
+    "available_bytes": 42146873344,
+    "used_bytes": 7383375872,
+    "buffers_bytes": 536072192,
+    "cached_bytes": 49049571328,
+    "shared_bytes": 15476883456,
+    "active_bytes": 10212929536,
+    "inactive_bytes": 43885563904,
+    "swap_total_bytes": 8589930496,
+    "swap_free_bytes": 1594740736,
+    "swap_used_bytes": 6995189760,
+    "swap_human": {
+      "total": "8.00 GiB",
+      "used": "6.51 GiB",
+      "free": "1.49 GiB"
+    },
+    "swap_entries": [
+      {
+        "filename": "/swap.img",
+        "type": "file",
+        "size_bytes": 8589930496,
+        "used_bytes": 6995189760
+      }
+    ],
+    "hugepagesize_bytes": 2097152,
+    "memory_blocks_online": 33,
+    "memory_blocks": [
+      "memory0",
+      "memory1",
+      "memory2",
+      "memory3",
+      "memory4",
+      "memory5",
+      "memory6",
+      "memory7",
+      "memory8",
+      "memory9",
+      "memory10",
+      "memory11",
+      "memory12",
+      "memory13",
+      "memory14",
+      "memory15",
+      "memory16",
+      "memory17",
+      "memory18",
+      "memory19",
+      "memory20",
+      "memory21",
+      "memory22",
+      "memory23",
+      "memory24",
+      "memory25",
+      "memory26",
+      "memory27",
+      "memory28",
+      "memory29",
+      "memory30",
+      "memory31",
+      "memory32"
+    ],
+    "numa": [
+      {
+        "node": "node0",
+        "cpulist": "0-15",
+        "MemTotal": 65177120768,
+        "MemFree": 8208101376,
+        "MemUsed": 56969019392,
+        "SwapCached": 25153536,
+        "Active": 10212929536,
+        "Inactive": 43885563904,
+        "Unevictable": 9641984,
+        "Mlocked": 9641984,
+        "Dirty": 5873664,
+        "Writeback": 0,
+        "FilePages": 49610797056,
+        "Mapped": 20727304192,
+        "AnonPages": 4728475648,
+        "Shmem": 15476883456,
+        "KernelStack": 28393472,
+        "PageTables": 140951552,
+        "SecPageTables": 6819840,
+        "NFS_Unstable": 0,
+        "Bounce": 0,
+        "WritebackTmp": 0,
+        "KReclaimable": 571002880,
+        "Slab": 985092096,
+        "SReclaimable": 571002880,
+        "SUnreclaim": 414089216,
+        "AnonHugePages": 0,
+        "ShmemHugePages": 0,
+        "ShmemPmdMapped": 0,
+        "FileHugePages": 2149580800,
+        "FilePmdMapped": 2042626048,
+        "Unaccepted": 0,
+        "GPUActive": 199319552,
+        "GPUReclaim": 4096
+      }
+    ],
+    "meminfo_kb": {
+      "MemTotal": 63649532,
+      "MemFree": 8015724,
+      "MemAvailable": 41159056,
+      "Buffers": 523508,
+      "Cached": 47899972,
+      "SwapCached": 24564,
+      "Active": 9973564,
+      "Inactive": 42856996,
+      "Unevictable": 9416,
+      "Mlocked": 9416,
+      "SwapTotal": 8388604,
+      "SwapFree": 1557364,
+      "Zswap": 0,
+      "Zswapped": 0,
+      "Dirty": 5736,
+      "Writeback": 0,
+      "AnonPages": 4617652,
+      "Mapped": 20241508,
+      "Shmem": 15114144,
+      "KReclaimable": 557620,
+      "Slab": 962004,
+      "SReclaimable": 557620,
+      "SUnreclaim": 404384,
+      "KernelStack": 27728,
+      "PageTables": 137648,
+      "SecPageTables": 6660,
+      "NFS_Unstable": 0,
+      "Bounce": 0,
+      "WritebackTmp": 0,
+      "CommitLimit": 40213368,
+      "Committed_AS": 57857564,
+      "VmallocTotal": 34359738367,
+      "VmallocUsed": 112548,
+      "VmallocChunk": 0,
+      "Percpu": 24576,
+      "HardwareCorrupted": 0,
+      "AnonHugePages": 0,
+      "ShmemHugePages": 0,
+      "ShmemPmdMapped": 0,
+      "FileHugePages": 2099200,
+      "FilePmdMapped": 1994752,
+      "CmaTotal": 0,
+      "CmaFree": 0,
+      "Unaccepted": 0,
+      "Balloon": 0,
+      "GPUActive": 194648,
+      "GPUReclaim": 4,
+      "Hugepagesize": 2048,
+      "Hugetlb": 0,
+      "DirectMap4k": 286012,
+      "DirectMap2M": 10108928,
+      "DirectMap1G": 56623104
+    }
+  },
+  "disks": {
+    "physical_disks": [
+      {
+        "name": "nvme0n1",
+        "dev": "/dev/nvme0n1",
+        "size_bytes": 500107862016,
+        "size_human": "465.76 GiB",
+        "rotational": false,
+        "logical_block_size": 512,
+        "physical_block_size": 512,
+        "max_sectors_kb": 128,
+        "scheduler": "[none] mq-deadline",
+        "partitions": [
+          {
+            "name": "nvme0n1p1",
+            "dev": "/dev/nvme0n1p1",
+            "start_sector": 2048,
+            "size_bytes": 1127219200,
+            "size_human": "1.05 GiB",
+            "partname": "EFI ",
+            "partuuid": "1a0f89b2-547e-454d-9f2a-a8387a77c583"
+          },
+          {
+            "name": "nvme0n1p2",
+            "dev": "/dev/nvme0n1p2",
+            "start_sector": 2203648,
+            "size_bytes": 498979576320,
+            "size_human": "464.71 GiB",
+            "partname": null,
+            "partuuid": "3386b9d9-f3ea-4428-82e3-39aec1e3c1be"
+          }
+        ],
+        "controller": "nvme0",
+        "model": "CT500P310SSD8",
+        "serial": "25104EA2A41A",
+        "firmware_rev": "V8CR000",
+        "transport": "pcie",
+        "state": "live",
+        "pci_address": "0000:01:00.0",
+        "subsystem_nqn": "nqn.2016-08.com.micron:nvme:nvm-subsystem-sn-25104EA2A41A"
+      },
+      {
+        "name": "nvme1n1",
+        "dev": "/dev/nvme1n1",
+        "size_bytes": 512110190592,
+        "size_human": "476.94 GiB",
+        "rotational": false,
+        "logical_block_size": 512,
+        "physical_block_size": 512,
+        "max_sectors_kb": 128,
+        "scheduler": "[none] mq-deadline",
+        "partitions": [],
+        "controller": "nvme1",
+        "model": "SK hynix PC711 HFS512GDE9X073N",
+        "serial": "CYB4N004312104453",
+        "firmware_rev": "HPS0",
+        "transport": "pcie",
+        "state": "live",
+        "pci_address": "0000:04:00.0",
+        "subsystem_nqn": "nqn.2022-04.com.skhynix:nvme:nvm-subsystem-sn-CYB4N004312104453"
+      }
+    ],
+    "loop_devices_count": 11,
+    "total_physical_bytes": 1012218052608,
+    "total_physical_human": "942.70 GiB",
+    "filesystems": [
+      {
+        "filesystem": "overlay",
+        "type": "overlay",
+        "size_bytes": 490073739264,
+        "used_bytes": 431428624384,
+        "available_bytes": 33679360000,
+        "use_percent": "93%",
+        "mounted_on": "/",
+        "size_human": "456.42 GiB",
+        "used_human": "401.80 GiB",
+        "available_human": "31.37 GiB"
+      },
+      {
+        "filesystem": "tmpfs",
+        "type": "tmpfs",
+        "size_bytes": 67108864,
+        "used_bytes": 0,
+        "available_bytes": 67108864,
+        "use_percent": "0%",
+        "mounted_on": "/dev",
+        "size_human": "64.00 MiB",
+        "used_human": "0 B",
+        "available_human": "64.00 MiB"
+      },
+      {
+        "filesystem": "shm",
+        "type": "tmpfs",
+        "size_bytes": 67108864,
+        "used_bytes": 0,
+        "available_bytes": 67108864,
+        "use_percent": "0%",
+        "mounted_on": "/dev/shm",
+        "size_human": "64.00 MiB",
+        "used_human": "0 B",
+        "available_human": "64.00 MiB"
+      },
+      {
+        "filesystem": "/dev/nvme0n1p2",
+        "type": "ext4",
+        "size_bytes": 490073739264,
+        "used_bytes": 431428624384,
+        "available_bytes": 33679360000,
+        "use_percent": "93%",
+        "mounted_on": "/dsh-home",
+        "size_human": "456.42 GiB",
+        "used_human": "401.80 GiB",
+        "available_human": "31.37 GiB"
+      },
+      {
+        "filesystem": "tmpfs",
+        "type": "tmpfs",
+        "size_bytes": 32588558336,
+        "used_bytes": 0,
+        "available_bytes": 32588558336,
+        "use_percent": "0%",
+        "mounted_on": "/proc/acpi",
+        "size_human": "30.35 GiB",
+        "used_human": "0 B",
+        "available_human": "30.35 GiB"
+      },
+      {
+        "filesystem": "tmpfs",
+        "type": "tmpfs",
+        "size_bytes": 32588558336,
+        "used_bytes": 0,
+        "available_bytes": 32588558336,
+        "use_percent": "0%",
+        "mounted_on": "/proc/asound",
+        "size_human": "30.35 GiB",
+        "used_human": "0 B",
+        "available_human": "30.35 GiB"
+      },
+      {
+        "filesystem": "tmpfs",
+        "type": "tmpfs",
+        "size_bytes": 32588558336,
+        "used_bytes": 0,
+        "available_bytes": 32588558336,
+        "use_percent": "0%",
+        "mounted_on": "/proc/scsi",
+        "size_human": "30.35 GiB",
+        "used_human": "0 B",
+        "available_human": "30.35 GiB"
+      },
+      {
+        "filesystem": "tmpfs",
+        "type": "tmpfs",
+        "size_bytes": 32588558336,
+        "used_bytes": 0,
+        "available_bytes": 32588558336,
+        "use_percent": "0%",
+        "mounted_on": "/sys/devices/virtual/powercap",
+        "size_human": "30.35 GiB",
+        "used_human": "0 B",
+        "available_human": "30.35 GiB"
+      },
+      {
+        "filesystem": "tmpfs",
+        "type": "tmpfs",
+        "size_bytes": 32588558336,
+        "used_bytes": 0,
+        "available_bytes": 32588558336,
+        "use_percent": "0%",
+        "mounted_on": "/sys/firmware",
+        "size_human": "30.35 GiB",
+        "used_human": "0 B",
+        "available_human": "30.35 GiB"
+      }
+    ]
+  },
+  "gpu": {
+    "count": 2,
+    "devices": [
+      {
+        "pci_address": "0000:0c:00.0",
+        "vendor_id": "0x8086",
+        "device_id": "0xe223",
+        "subsystem_vendor_id": "0x8086",
+        "subsystem_device_id": "0x1701",
+        "pci_id": "8086:E223",
+        "subsystem_id": "8086:1701",
+        "vendor": "Intel",
+        "model": "Intel Arc Pro B70 (Battlemage G31)",
+        "type": "discrete",
+        "driver": "xe",
+        "boot_vga": false,
+        "revision": "0x00",
+        "current_link_speed": "2.5 GT/s PCIe",
+        "current_link_width": "1",
+        "max_link_speed": "2.5 GT/s PCIe",
+        "max_link_width": "1",
+        "hwmon": {
+          "vram_ch_0": 50.0,
+          "vram_ch_7": 52.0,
+          "vram": 56.0,
+          "vram_ch_11": 50.0,
+          "vram_ch_4": 54.0,
+          "vram_ch_1": 54.0,
+          "vram_ch_14": 54.0,
+          "vram_ch_8": 52.0,
+          "mctrl": 42.0,
+          "vram_ch_12": 54.0,
+          "vram_ch_5": 50.0,
+          "vram_ch_2": 52.0,
+          "vram_ch_15": 54.0,
+          "vram_ch_9": 56.0,
+          "pcie": 57.0,
+          "vram_ch_13": 54.0,
+          "vram_ch_6": 52.0,
+          "vram_ch_3": 54.0,
+          "pkg": 59.0,
+          "vram_ch_10": 54.0,
+          "fan1_input": 1034,
+          "power1_cap_watts": 230.0
+        },
+        "identification_sources": [
+          "https://devicehunt.com/view/type/pci/vendor/8086/device/E223",
+          "https://www.intel.com/content/www/us/en/products/sku/245797/intel-arc-pro-b70-graphics/specifications.html"
+        ],
+        "vram_nominal_gb": 32,
+        "vram_nominal_bytes": 34359738368,
+        "displays": [
+          {
+            "connector": "card1-DP-1",
+            "status": "disconnected",
+            "enabled": "disabled"
+          },
+          {
+            "connector": "card1-DP-2",
+            "status": "disconnected",
+            "enabled": "disabled"
+          },
+          {
+            "connector": "card1-DP-3",
+            "status": "disconnected",
+            "enabled": "disabled"
+          },
+          {
+            "connector": "card1-DP-4",
+            "status": "disconnected",
+            "enabled": "disabled"
+          },
+          {
+            "connector": "card1-HDMI-A-1",
+            "status": "disconnected",
+            "enabled": "disabled"
+          },
+          {
+            "connector": "card1-HDMI-A-2",
+            "status": "disconnected",
+            "enabled": "disabled"
+          },
+          {
+            "connector": "card1-HDMI-A-3",
+            "status": "disconnected",
+            "enabled": "disabled"
+          },
+          {
+            "connector": "card1-HDMI-A-4",
+            "status": "disconnected",
+            "enabled": "disabled"
+          }
+        ]
+      },
+      {
+        "pci_address": "0000:10:00.0",
+        "vendor_id": "0x1002",
+        "device_id": "0x744c",
+        "subsystem_vendor_id": "0x1da2",
+        "subsystem_device_id": "0x471e",
+        "pci_id": "1002:744C",
+        "subsystem_id": "1DA2:471E",
+        "vendor": "AMD",
+        "model": "Sapphire PULSE RX 7900 XTX (Navi 31)",
+        "type": "discrete",
+        "driver": "amdgpu",
+        "boot_vga": true,
+        "revision": "0xc8",
+        "current_link_speed": "16.0 GT/s PCIe",
+        "current_link_width": "16",
+        "max_link_speed": "16.0 GT/s PCIe",
+        "max_link_width": "16",
+        "hwmon": {
+          "mem": 80.0,
+          "edge": 72.0,
+          "junction": 90.0,
+          "fan1_input": 2157,
+          "power1_cap_watts": 303.0,
+          "power1_average_watts": 289.0
+        },
+        "identification_sources": [
+          "https://linux-hardware.org/?id=pci:1002-744c-1da2-471e",
+          "https://www.techpowerup.com/vgabios/252280/amd-rx7900xtx-24576-221115"
+        ],
+        "vram_total_bytes": 25753026560,
+        "vram_used_bytes": 22269235200,
+        "gtt_total_bytes": 32588558336,
+        "gtt_used_bytes": 34942976,
+        "vram_vendor": "samsung",
+        "vram_total_human": "23.98 GiB",
+        "vram_used_human": "20.74 GiB",
+        "gpu_busy_percent": 89,
+        "mem_busy_percent": 28,
+        "pp_dpm_sclk": "0: 500Mhz \n1: 2722Mhz *\n2: 2371Mhz",
+        "pp_dpm_mclk": "0: 96Mhz \n1: 456Mhz *\n2: 772Mhz \n3: 1249Mhz",
+        "power_dpm_state": "performance",
+        "unique_id": "048c49ee18afb018",
+        "fw_version": {
+          "pfp_fw_version": "0x00000a50",
+          "vcn_fw_version": "0x09118010",
+          "mec_fw_version": "0x00000a78",
+          "mes_fw_version": "0x00000086",
+          "dmcub_fw_version": "0x07002f00",
+          "me_fw_version": "0x000009a6",
+          "asd_fw_version": "0x21000109",
+          "sdma2_fw_version": "0x0000001b",
+          "ta_ras_fw_version": "0x1b000205",
+          "sdma_fw_version": "0x0000001b",
+          "smc_fw_version": "0x004e8300",
+          "sos_fw_version": "0x00310035",
+          "imu_fw_version": "0x0b1f4b00",
+          "rlc_fw_version": "0x00000080",
+          "mes_kiq_fw_version": "0x00000104"
+        },
+        "vram_nominal_gb": 24,
+        "vram_nominal_bytes": 25769803776,
+        "displays": [
+          {
+            "connector": "card2-DP-5",
+            "status": "disconnected",
+            "enabled": "disabled"
+          },
+          {
+            "connector": "card2-DP-6",
+            "status": "disconnected",
+            "enabled": "disabled"
+          },
+          {
+            "connector": "card2-HDMI-A-5",
+            "status": "disconnected",
+            "enabled": "disabled"
+          },
+          {
+            "connector": "card2-HDMI-A-6",
+            "status": "connected",
+            "enabled": "enabled"
+          },
+          {
+            "connector": "card2-Writeback-1",
+            "status": "unknown",
+            "enabled": "disabled"
+          }
+        ]
+      }
+    ],
+    "nvidia_gpus": [],
+    "nvidia_smi_available": false,
+    "lspci_available": false,
+    "container_access": {
+      "/dev/dri_present": false,
+      "/dev/nvidia_present": false,
+      "note": "Host GPUs are visible via /sys/bus/pci and /sys/class/drm, but /dev/dri and /dev/nvidia* are not passed into this container, so GPU compute/display is not usable from inside it."
+    }
+  },
+  "network": {
+    "interfaces": [
+      {
+        "name": "br-3f56bc8b27e0",
+        "mac": "4e:b8:a6:d3:81:5b",
+        "operstate": "up",
+        "mtu": 1500,
+        "type": "1"
+      },
+      {
+        "name": "br-96fbe2285cc4",
+        "mac": "c6:09:70:39:9b:a9",
+        "operstate": "down",
+        "mtu": 1500,
+        "type": "1"
+      },
+      {
+        "name": "br-99a73737d451",
+        "mac": "de:38:77:d1:cb:41",
+        "operstate": "down",
+        "mtu": 1500,
+        "type": "1"
+      },
+      {
+        "name": "br-a46edfbd8e30",
+        "mac": "82:cf:7e:48:1b:b0",
+        "operstate": "up",
+        "mtu": 1500,
+        "type": "1"
+      },
+      {
+        "name": "br-aa3081b205ad",
+        "mac": "76:86:16:5d:ba:11",
+        "operstate": "up",
+        "mtu": 1500,
+        "type": "1"
+      },
+      {
+        "name": "br-b44ecc6d1916",
+        "mac": "e2:3a:39:e9:e3:00",
+        "operstate": "up",
+        "mtu": 1500,
+        "type": "1"
+      },
+      {
+        "name": "br-e2f285562f27",
+        "mac": "aa:e7:f1:9d:f9:08",
+        "operstate": "up",
+        "mtu": 1500,
+        "type": "1"
+      },
+      {
+        "name": "docker0",
+        "mac": "12:14:f8:df:cf:08",
+        "operstate": "up",
+        "mtu": 1500,
+        "type": "1"
+      },
+      {
+        "name": "eth0",
+        "mac": "34:97:f6:32:66:20",
+        "operstate": "up",
+        "mtu": 1500,
+        "type": "1"
+      },
+      {
+        "name": "eth1",
+        "mac": "34:97:f6:31:a2:d0",
+        "operstate": "down",
+        "mtu": 1500,
+        "type": "1"
+      },
+      {
+        "name": "lo",
+        "mac": "00:00:00:00:00:00",
+        "operstate": "unknown",
+        "mtu": 65536,
+        "type": "772"
+      },
+      {
+        "name": "veth0bceb52",
+        "mac": "3a:e8:95:6b:19:e5",
+        "operstate": "up",
+        "mtu": 1500,
+        "type": "1"
+      },
+      {
+        "name": "veth175e330",
+        "mac": "32:b3:8b:72:be:af",
+        "operstate": "up",
+        "mtu": 1500,
+        "type": "1"
+      },
+      {
+        "name": "veth1d48f08",
+        "mac": "46:76:46:ef:0d:0b",
+        "operstate": "up",
+        "mtu": 1500,
+        "type": "1"
+      },
+      {
+        "name": "veth38df62d",
+        "mac": "76:9a:a1:48:6e:e9",
+        "operstate": "up",
+        "mtu": 1500,
+        "type": "1"
+      },
+      {
+        "name": "veth51c27db",
+        "mac": "8a:26:ca:27:65:cb",
+        "operstate": "up",
+        "mtu": 1500,
+        "type": "1"
+      },
+      {
+        "name": "veth5638cc7",
+        "mac": "52:80:df:e1:7a:94",
+        "operstate": "up",
+        "mtu": 1500,
+        "type": "1"
+      },
+      {
+        "name": "veth5a0cbeb",
+        "mac": "02:55:54:68:c0:cc",
+        "operstate": "up",
+        "mtu": 1500,
+        "type": "1"
+      },
+      {
+        "name": "veth5cb7770",
+        "mac": "4e:52:07:1b:0c:5e",
+        "operstate": "up",
+        "mtu": 1500,
+        "type": "1"
+      },
+      {
+        "name": "veth647acca",
+        "mac": "46:6d:61:f0:61:2f",
+        "operstate": "up",
+        "mtu": 1500,
+        "type": "1"
+      },
+      {
+        "name": "veth85a1a11",
+        "mac": "9e:03:d1:25:17:cd",
+        "operstate": "up",
+        "mtu": 1500,
+        "type": "1"
+      },
+      {
+        "name": "veth985bfdd",
+        "mac": "5a:cc:41:73:f7:13",
+        "operstate": "up",
+        "mtu": 1500,
+        "type": "1"
+      },
+      {
+        "name": "veth9a9a545",
+        "mac": "56:95:3e:a8:32:70",
+        "operstate": "up",
+        "mtu": 1500,
+        "type": "1"
+      },
+      {
+        "name": "veth9c7ddb2",
+        "mac": "22:37:c3:c8:b8:33",
+        "operstate": "up",
+        "mtu": 1500,
+        "type": "1"
+      },
+      {
+        "name": "vetha5bfad1",
+        "mac": "aa:a6:71:b1:ec:8f",
+        "operstate": "up",
+        "mtu": 1500,
+        "type": "1"
+      },
+      {
+        "name": "vethecc40c2",
+        "mac": "1a:d7:81:37:a1:13",
+        "operstate": "up",
+        "mtu": 1500,
+        "type": "1"
+      },
+      {
+        "name": "vethf00b7d6",
+        "mac": "7a:d2:96:1a:8d:9e",
+        "operstate": "up",
+        "mtu": 1500,
+        "type": "1"
+      }
+    ],
+    "addresses": "192.168.111.101 172.21.0.1 172.17.0.1 172.23.0.1 172.19.0.1 172.18.0.1 172.24.0.1 172.22.0.1 172.20.0.1 fd18:72c8:1ef7:a0a3:3697:f6ff:fe32:6620"
+  },
+  "pci_devices": [
+    {
+      "address": "0000:00:00.0",
+      "class": "0x060000",
+      "vendor_id": "0x1022",
+      "device_id": "0x1480",
+      "subsystem_vendor_id": "0x1043",
+      "subsystem_device_id": "0x8808",
+      "driver": null
+    },
+    {
+      "address": "0000:00:00.2",
+      "class": "0x080600",
+      "vendor_id": "0x1022",
+      "device_id": "0x1481",
+      "subsystem_vendor_id": "0x1043",
+      "subsystem_device_id": "0x8808",
+      "driver": null
+    },
+    {
+      "address": "0000:00:01.0",
+      "class": "0x060000",
+      "vendor_id": "0x1022",
+      "device_id": "0x1482",
+      "subsystem_vendor_id": "0x0000",
+      "subsystem_device_id": "0x0000",
+      "driver": null
+    },
+    {
+      "address": "0000:00:01.1",
+      "class": "0x060400",
+      "vendor_id": "0x1022",
+      "device_id": "0x1483",
+      "subsystem_vendor_id": "0x1043",
+      "subsystem_device_id": "0x8808",
+      "driver": "pcieport"
+    },
+    {
+      "address": "0000:00:01.2",
+      "class": "0x060400",
+      "vendor_id": "0x1022",
+      "device_id": "0x1483",
+      "subsystem_vendor_id": "0x1043",
+      "subsystem_device_id": "0x8808",
+      "driver": "pcieport"
+    },
+    {
+      "address": "0000:00:02.0",
+      "class": "0x060000",
+      "vendor_id": "0x1022",
+      "device_id": "0x1482",
+      "subsystem_vendor_id": "0x0000",
+      "subsystem_device_id": "0x0000",
+      "driver": null
+    },
+    {
+      "address": "0000:00:03.0",
+      "class": "0x060000",
+      "vendor_id": "0x1022",
+      "device_id": "0x1482",
+      "subsystem_vendor_id": "0x0000",
+      "subsystem_device_id": "0x0000",
+      "driver": null
+    },
+    {
+      "address": "0000:00:03.1",
+      "class": "0x060400",
+      "vendor_id": "0x1022",
+      "device_id": "0x1483",
+      "subsystem_vendor_id": "0x1043",
+      "subsystem_device_id": "0x8808",
+      "driver": "pcieport"
+    },
+    {
+      "address": "0000:00:03.2",
+      "class": "0x060400",
+      "vendor_id": "0x1022",
+      "device_id": "0x1483",
+      "subsystem_vendor_id": "0x1043",
+      "subsystem_device_id": "0x8808",
+      "driver": "pcieport"
+    },
+    {
+      "address": "0000:00:04.0",
+      "class": "0x060000",
+      "vendor_id": "0x1022",
+      "device_id": "0x1482",
+      "subsystem_vendor_id": "0x0000",
+      "subsystem_device_id": "0x0000",
+      "driver": null
+    },
+    {
+      "address": "0000:00:05.0",
+      "class": "0x060000",
+      "vendor_id": "0x1022",
+      "device_id": "0x1482",
+      "subsystem_vendor_id": "0x0000",
+      "subsystem_device_id": "0x0000",
+      "driver": null
+    },
+    {
+      "address": "0000:00:07.0",
+      "class": "0x060000",
+      "vendor_id": "0x1022",
+      "device_id": "0x1482",
+      "subsystem_vendor_id": "0x0000",
+      "subsystem_device_id": "0x0000",
+      "driver": null
+    },
+    {
+      "address": "0000:00:07.1",
+      "class": "0x060400",
+      "vendor_id": "0x1022",
+      "device_id": "0x1484",
+      "subsystem_vendor_id": "0x1043",
+      "subsystem_device_id": "0x8808",
+      "driver": "pcieport"
+    },
+    {
+      "address": "0000:00:08.0",
+      "class": "0x060000",
+      "vendor_id": "0x1022",
+      "device_id": "0x1482",
+      "subsystem_vendor_id": "0x0000",
+      "subsystem_device_id": "0x0000",
+      "driver": null
+    },
+    {
+      "address": "0000:00:08.1",
+      "class": "0x060400",
+      "vendor_id": "0x1022",
+      "device_id": "0x1484",
+      "subsystem_vendor_id": "0x1043",
+      "subsystem_device_id": "0x8808",
+      "driver": "pcieport"
+    },
+    {
+      "address": "0000:00:14.0",
+      "class": "0x0c0500",
+      "vendor_id": "0x1022",
+      "device_id": "0x790b",
+      "subsystem_vendor_id": "0x1043",
+      "subsystem_device_id": "0x87c0",
+      "driver": "piix4_smbus"
+    },
+    {
+      "address": "0000:00:14.3",
+      "class": "0x060100",
+      "vendor_id": "0x1022",
+      "device_id": "0x790e",
+      "subsystem_vendor_id": "0x1043",
+      "subsystem_device_id": "0x87c0",
+      "driver": null
+    },
+    {
+      "address": "0000:00:18.0",
+      "class": "0x060000",
+      "vendor_id": "0x1022",
+      "device_id": "0x1440",
+      "subsystem_vendor_id": "0x0000",
+      "subsystem_device_id": "0x0000",
+      "driver": null
+    },
+    {
+      "address": "0000:00:18.1",
+      "class": "0x060000",
+      "vendor_id": "0x1022",
+      "device_id": "0x1441",
+      "subsystem_vendor_id": "0x0000",
+      "subsystem_device_id": "0x0000",
+      "driver": null
+    },
+    {
+      "address": "0000:00:18.2",
+      "class": "0x060000",
+      "vendor_id": "0x1022",
+      "device_id": "0x1442",
+      "subsystem_vendor_id": "0x0000",
+      "subsystem_device_id": "0x0000",
+      "driver": null
+    },
+    {
+      "address": "0000:00:18.3",
+      "class": "0x060000",
+      "vendor_id": "0x1022",
+      "device_id": "0x1443",
+      "subsystem_vendor_id": "0x0000",
+      "subsystem_device_id": "0x0000",
+      "driver": "k10temp"
+    },
+    {
+      "address": "0000:00:18.4",
+      "class": "0x060000",
+      "vendor_id": "0x1022",
+      "device_id": "0x1444",
+      "subsystem_vendor_id": "0x0000",
+      "subsystem_device_id": "0x0000",
+      "driver": null
+    },
+    {
+      "address": "0000:00:18.5",
+      "class": "0x060000",
+      "vendor_id": "0x1022",
+      "device_id": "0x1445",
+      "subsystem_vendor_id": "0x0000",
+      "subsystem_device_id": "0x0000",
+      "driver": null
+    },
+    {
+      "address": "0000:00:18.6",
+      "class": "0x060000",
+      "vendor_id": "0x1022",
+      "device_id": "0x1446",
+      "subsystem_vendor_id": "0x0000",
+      "subsystem_device_id": "0x0000",
+      "driver": null
+    },
+    {
+      "address": "0000:00:18.7",
+      "class": "0x060000",
+      "vendor_id": "0x1022",
+      "device_id": "0x1447",
+      "subsystem_vendor_id": "0x0000",
+      "subsystem_device_id": "0x0000",
+      "driver": null
+    },
+    {
+      "address": "0000:01:00.0",
+      "class": "0x010802",
+      "vendor_id": "0xc0a9",
+      "device_id": "0x5426",
+      "subsystem_vendor_id": "0xc0a9",
+      "subsystem_device_id": "0x1100",
+      "driver": "nvme"
+    },
+    {
+      "address": "0000:02:00.0",
+      "class": "0x060400",
+      "vendor_id": "0x1022",
+      "device_id": "0x57ad",
+      "subsystem_vendor_id": "0x0000",
+      "subsystem_device_id": "0x0000",
+      "driver": "pcieport"
+    },
+    {
+      "address": "0000:03:02.0",
+      "class": "0x060400",
+      "vendor_id": "0x1022",
+      "device_id": "0x57a3",
+      "subsystem_vendor_id": "0x1043",
+      "subsystem_device_id": "0x8808",
+      "driver": "pcieport"
+    },
+    {
+      "address": "0000:03:03.0",
+      "class": "0x060400",
+      "vendor_id": "0x1022",
+      "device_id": "0x57a3",
+      "subsystem_vendor_id": "0x1043",
+      "subsystem_device_id": "0x8808",
+      "driver": "pcieport"
+    },
+    {
+      "address": "0000:03:04.0",
+      "class": "0x060400",
+      "vendor_id": "0x1022",
+      "device_id": "0x57a3",
+      "subsystem_vendor_id": "0x1043",
+      "subsystem_device_id": "0x8808",
+      "driver": "pcieport"
+    },
+    {
+      "address": "0000:03:08.0",
+      "class": "0x060400",
+      "vendor_id": "0x1022",
+      "device_id": "0x57a4",
+      "subsystem_vendor_id": "0x1043",
+      "subsystem_device_id": "0x8808",
+      "driver": "pcieport"
+    },
+    {
+      "address": "0000:03:09.0",
+      "class": "0x060400",
+      "vendor_id": "0x1022",
+      "device_id": "0x57a4",
+      "subsystem_vendor_id": "0x1043",
+      "subsystem_device_id": "0x8808",
+      "driver": "pcieport"
+    },
+    {
+      "address": "0000:03:0a.0",
+      "class": "0x060400",
+      "vendor_id": "0x1022",
+      "device_id": "0x57a4",
+      "subsystem_vendor_id": "0x1043",
+      "subsystem_device_id": "0x8808",
+      "driver": "pcieport"
+    },
+    {
+      "address": "0000:04:00.0",
+      "class": "0x010802",
+      "vendor_id": "0x1c5c",
+      "device_id": "0x174a",
+      "subsystem_vendor_id": "0x1c5c",
+      "subsystem_device_id": "0x174a",
+      "driver": "nvme"
+    },
+    {
+      "address": "0000:05:00.0",
+      "class": "0x020000",
+      "vendor_id": "0x8086",
+      "device_id": "0x1539",
+      "subsystem_vendor_id": "0x1043",
+      "subsystem_device_id": "0x85f0",
+      "driver": "igb"
+    },
+    {
+      "address": "0000:06:00.0",
+      "class": "0xff0000",
+      "vendor_id": "0x10ec",
+      "device_id": "0x816e",
+      "subsystem_vendor_id": "0x10ec",
+      "subsystem_device_id": "0x8168",
+      "driver": null
+    },
+    {
+      "address": "0000:06:00.1",
+      "class": "0x020000",
+      "vendor_id": "0x10ec",
+      "device_id": "0x8168",
+      "subsystem_vendor_id": "0x1043",
+      "subsystem_device_id": "0x8783",
+      "driver": "r8169"
+    },
+    {
+      "address": "0000:06:00.2",
+      "class": "0x070002",
+      "vendor_id": "0x10ec",
+      "device_id": "0x816a",
+      "subsystem_vendor_id": "0x10ec",
+      "subsystem_device_id": "0x8168",
+      "driver": "serial"
+    },
+    {
+      "address": "0000:06:00.4",
+      "class": "0x0c0320",
+      "vendor_id": "0x10ec",
+      "device_id": "0x816d",
+      "subsystem_vendor_id": "0x10ec",
+      "subsystem_device_id": "0x8168",
+      "driver": "ehci-pci"
+    },
+    {
+      "address": "0000:06:00.7",
+      "class": "0x0c0701",
+      "vendor_id": "0x10ec",
+      "device_id": "0x816c",
+      "subsystem_vendor_id": "0x10ec",
+      "subsystem_device_id": "0x8168",
+      "driver": null
+    },
+    {
+      "address": "0000:07:00.0",
+      "class": "0x130000",
+      "vendor_id": "0x1022",
+      "device_id": "0x1485",
+      "subsystem_vendor_id": "0x1043",
+      "subsystem_device_id": "0x8808",
+      "driver": null
+    },
+    {
+      "address": "0000:07:00.1",
+      "class": "0x0c0330",
+      "vendor_id": "0x1022",
+      "device_id": "0x149c",
+      "subsystem_vendor_id": "0x1043",
+      "subsystem_device_id": "0x8808",
+      "driver": "xhci_hcd"
+    },
+    {
+      "address": "0000:07:00.3",
+      "class": "0x0c0330",
+      "vendor_id": "0x1022",
+      "device_id": "0x149c",
+      "subsystem_vendor_id": "0x1022",
+      "subsystem_device_id": "0x148c",
+      "driver": "xhci_hcd"
+    },
+    {
+      "address": "0000:08:00.0",
+      "class": "0x010601",
+      "vendor_id": "0x1022",
+      "device_id": "0x7901",
+      "subsystem_vendor_id": "0x1022",
+      "subsystem_device_id": "0x7901",
+      "driver": "ahci"
+    },
+    {
+      "address": "0000:09:00.0",
+      "class": "0x010601",
+      "vendor_id": "0x1022",
+      "device_id": "0x7901",
+      "subsystem_vendor_id": "0x1022",
+      "subsystem_device_id": "0x7901",
+      "driver": "ahci"
+    },
+    {
+      "address": "0000:0a:00.0",
+      "class": "0x060400",
+      "vendor_id": "0x8086",
+      "device_id": "0xe2ff",
+      "subsystem_vendor_id": "0x0000",
+      "subsystem_device_id": "0x0000",
+      "driver": "pcieport"
+    },
+    {
+      "address": "0000:0b:01.0",
+      "class": "0x060400",
+      "vendor_id": "0x8086",
+      "device_id": "0xe2f0",
+      "subsystem_vendor_id": "0x8086",
+      "subsystem_device_id": "0x0000",
+      "driver": "pcieport"
+    },
+    {
+      "address": "0000:0b:02.0",
+      "class": "0x060400",
+      "vendor_id": "0x8086",
+      "device_id": "0xe2f1",
+      "subsystem_vendor_id": "0x8086",
+      "subsystem_device_id": "0x0000",
+      "driver": "pcieport"
+    },
+    {
+      "address": "0000:0c:00.0",
+      "class": "0x030000",
+      "vendor_id": "0x8086",
+      "device_id": "0xe223",
+      "subsystem_vendor_id": "0x8086",
+      "subsystem_device_id": "0x1701",
+      "driver": "xe"
+    },
+    {
+      "address": "0000:0d:00.0",
+      "class": "0x040300",
+      "vendor_id": "0x8086",
+      "device_id": "0xe2f7",
+      "subsystem_vendor_id": "0x8086",
+      "subsystem_device_id": "0x1701",
+      "driver": "snd_hda_intel"
+    },
+    {
+      "address": "0000:0e:00.0",
+      "class": "0x060400",
+      "vendor_id": "0x1002",
+      "device_id": "0x1478",
+      "subsystem_vendor_id": "0x0000",
+      "subsystem_device_id": "0x0000",
+      "driver": "pcieport"
+    },
+    {
+      "address": "0000:0f:00.0",
+      "class": "0x060400",
+      "vendor_id": "0x1002",
+      "device_id": "0x1479",
+      "subsystem_vendor_id": "0x1002",
+      "subsystem_device_id": "0x1479",
+      "driver": "pcieport"
+    },
+    {
+      "address": "0000:10:00.0",
+      "class": "0x030000",
+      "vendor_id": "0x1002",
+      "device_id": "0x744c",
+      "subsystem_vendor_id": "0x1da2",
+      "subsystem_device_id": "0x471e",
+      "driver": "amdgpu"
+    },
+    {
+      "address": "0000:10:00.1",
+      "class": "0x040300",
+      "vendor_id": "0x1002",
+      "device_id": "0xab30",
+      "subsystem_vendor_id": "0x1002",
+      "subsystem_device_id": "0xab30",
+      "driver": "snd_hda_intel"
+    },
+    {
+      "address": "0000:11:00.0",
+      "class": "0x130000",
+      "vendor_id": "0x1022",
+      "device_id": "0x148a",
+      "subsystem_vendor_id": "0x1043",
+      "subsystem_device_id": "0x8808",
+      "driver": null
+    },
+    {
+      "address": "0000:12:00.0",
+      "class": "0x130000",
+      "vendor_id": "0x1022",
+      "device_id": "0x1485",
+      "subsystem_vendor_id": "0x1043",
+      "subsystem_device_id": "0x8808",
+      "driver": null
+    },
+    {
+      "address": "0000:12:00.1",
+      "class": "0x108000",
+      "vendor_id": "0x1022",
+      "device_id": "0x1486",
+      "subsystem_vendor_id": "0x1043",
+      "subsystem_device_id": "0x8808",
+      "driver": "ccp"
+    },
+    {
+      "address": "0000:12:00.3",
+      "class": "0x0c0330",
+      "vendor_id": "0x1022",
+      "device_id": "0x149c",
+      "subsystem_vendor_id": "0x1043",
+      "subsystem_device_id": "0x87c0",
+      "driver": "xhci_hcd"
+    },
+    {
+      "address": "0000:12:00.4",
+      "class": "0x040300",
+      "vendor_id": "0x1022",
+      "device_id": "0x1487",
+      "subsystem_vendor_id": "0x1043",
+      "subsystem_device_id": "0x8733",
+      "driver": "snd_hda_intel"
+    }
+  ],
+  "usb_devices": [
+    {
+      "path": "6-3",
+      "vendor_id": "0764",
+      "product_id": "0501",
+      "product": "UPS RF825",
+      "manufacturer": "CPS"
+    },
+    {
+      "path": "6-4",
+      "vendor_id": "0764",
+      "product_id": "0501",
+      "product": "CP1000PFCLCD",
+      "manufacturer": "CPS"
+    },
+    {
+      "path": "usb1",
+      "vendor_id": "1d6b",
+      "product_id": "0002",
+      "product": "xHCI Host Controller",
+      "manufacturer": "Linux 7.0.0-48-generic xhci-hcd"
+    },
+    {
+      "path": "usb2",
+      "vendor_id": "1d6b",
+      "product_id": "0002",
+      "product": "EHCI Host Controller",
+      "manufacturer": "Linux 7.0.0-48-generic ehci_hcd"
+    },
+    {
+      "path": "usb3",
+      "vendor_id": "1d6b",
+      "product_id": "0003",
+      "product": "xHCI Host Controller",
+      "manufacturer": "Linux 7.0.0-48-generic xhci-hcd"
+    },
+    {
+      "path": "usb4",
+      "vendor_id": "1d6b",
+      "product_id": "0002",
+      "product": "xHCI Host Controller",
+      "manufacturer": "Linux 7.0.0-48-generic xhci-hcd"
+    },
+    {
+      "path": "usb5",
+      "vendor_id": "1d6b",
+      "product_id": "0003",
+      "product": "xHCI Host Controller",
+      "manufacturer": "Linux 7.0.0-48-generic xhci-hcd"
+    },
+    {
+      "path": "usb6",
+      "vendor_id": "1d6b",
+      "product_id": "0002",
+      "product": "xHCI Host Controller",
+      "manufacturer": "Linux 7.0.0-48-generic xhci-hcd"
+    },
+    {
+      "path": "usb7",
+      "vendor_id": "1d6b",
+      "product_id": "0003",
+      "product": "xHCI Host Controller",
+      "manufacturer": "Linux 7.0.0-48-generic xhci-hcd"
+    }
+  ],
+  "runtime": {
+    "user": "node",
+    "uid": 1000,
+    "gid": 1000,
+    "cgroup_memory_max": "max",
+    "cgroup_cpu_max": "max 100000",
+    "python_version": "3.11.2"
+  }
+}

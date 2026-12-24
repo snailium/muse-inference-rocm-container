@@ -1,0 +1,17 @@
+{
+ "status": "FAIL",
+ "prompt_tok": 1143,
+ "completion_tok": 4646,
+ "reasoning_tokens": 3879,
+ "ttft_s": null,
+ "prefill_tok_s": null,
+ "decode_tok_s": null,
+ "wall_s": 81.953,
+ "finish_reason": "stop",
+ "content_chars": 1175,
+ "task": "V2",
+ "accept_pct": 17.78,
+ "accepted": 3380,
+ "proposed": 19005,
+ "K": 15.0
+}

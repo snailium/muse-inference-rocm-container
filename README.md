@@ -127,6 +127,15 @@ active at 128K (`proposed 750 accepted 157 verifies 50`, zero errors), and
 (including earlier `kvq4-init128k` prototype runs) is in
 `benchmark/2026-12-23-muse-rocm-xtx/KV-CEILING-EXPERIMENTS.md`.
 
+**Full backend test suite (2026-12-24): 5/8 PASS.** T2, A1–A3 and V1 pass; T1 still
+fails because this engine's chat template has no real thinking-off (`enable_thinking`
+is a no-op, so the model's reasoning fills the 32,768-token cap before HTML); V2/V3
+are vision-reading misses, not capacity. No capacity/OOM/restart errors across 98
+requests; full report and evidence in
+`benchmark/2026-12-24-muse-rocm-xtx-128k/REPORT.md`. The candidate tag is pushed to
+GHCR (`ghcr.io/snailium/muse-inference-rocm-container/muse-inference-rocm:0.1.0rc7-pr27286-pr27287`);
+remote `:latest` promotion awaits owner decision.
+
 ## Upstream references
 
 - Engine repo: https://github.com/meta-models/muse-inference

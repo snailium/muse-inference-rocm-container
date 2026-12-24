@@ -1,0 +1,21 @@
+# Profile patch layer (applied last, overrides all bundles).
+# Disable the built-in DeepSeek web search — we use dsh-web-search-pro instead.
+- id: web-search-deepseek
+  disabled: true
+- id: tool-result-pruner
+  name: "@deepseek-ai/dsh-compaction-tool-result-pruner"
+  config:
+    thresholdChars: 32768
+    headChars: 4096
+    tailChars: 1024
+- id: compaction-basic
+  name: "@deepseek-ai/dsh-compaction-basic"
+  config:
+    thresholdRatio: 0.8
+    headroomTokens: 0
+    maxTokens: 8192
+    modelPolicies:
+      - provider: lc
+        model: glimmer_1_5
+        thresholdRatio: 0.8
+        headroomTokens: 9831

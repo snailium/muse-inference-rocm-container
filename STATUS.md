@@ -8,7 +8,7 @@
 | ROCm sdk wheels | runtime pinned `10.2.0` (10.0.0/10.1.0/10.2.0 all have Linux wheels; corrected 2026-12-23 — the earlier win-only claim came from a truncated index page); soname gate in install script proves `libamdhip64.so.7`/`libhipblas.so.3`/`librocblas.so.5` present. Source build used `rocm-sdk-{core,libraries,devel}==10.0.0` |
 | Base image | **Ubuntu 26.04 default** (python 3.14.4, glibc 2.43; gates passed incl. import under 3.14). Upstream recommends no OS (floors: glibc 2.34, py 3.11). The `:0.1.0rc7-u2404` fallback image was removed 2026-12-23 to free disk for the ExecuTorch source build; rebuildable from `.devops/muse-inference-rocm.Dockerfile` with `BASE_IMAGE=docker.io/library/ubuntu:24.04` |
 | ARG quirk | this BuildKit truncates space-containing ARG defaults at first space (probe-verified); `ROCM_DEVICE_ARCHS` is comma-separated for that reason |
-| Build | **DONE** on .101: `muse-inference-rocm:0.1.0rc7` (slim gfx1100 base, 6.13 GB); patched images built from ExecuTorch `3c0b0e2a` + PR #27286 + PR #27287: **`muse-inference-rocm:0.1.0rc7-pr27286-pr27287` / `muse-inference-rocm:latest`** (6.22 GB) |
+| Build | **DONE** on .101: `muse-inference-rocm:0.1.0rc7` (slim gfx1100 base, 6.13 GB); patched images built from ExecuTorch `3c0b0e2a` + PR #27286 + PR #27287: **`muse-inference-rocm:0.1.0rc7-pr27286-pr27287` / `muse-inference-rocm:latest`** (6.22 GB). GHCR candidate **`ghcr.io/snailium/muse-inference-rocm-container/muse-inference-rocm:0.1.0rc7-pr27286-pr27287`** pushed 2026-12-24 (digest `sha256:de1dfb71…`); remote `:latest` not promoted yet (owner decision) |
 | Deploy | **No compose/Portainer deployment** (compose service still gated behind `profiles: ["deploy"]`). Standalone test container `muse-rocm-smoke` runs on .101 port 18080 from **`muse-inference-rocm:latest`** |
 | Model pull | runtime step, not in image (~19.8 GB) |
 
@@ -31,9 +31,18 @@ to rule out silent CPU fallback.
 
 ## Backend test suite
 
-Full battery (T1/T2 + A1-A3 + V1-V3) run 2026-12-23 on XTX/gfx1100: see
+Full battery (T1/T2 + A1-A3 + V1-V3) run 2026-12-23 on stock XTX/gfx1100: see
 `benchmark/2026-12-23-muse-rocm-xtx/REPORT.md`. Headline: not promotable as agent backend on 24 GB
 (KV ceiling ~32.7k rows vs harness baseline prompt); viable as single-shot endpoint (T2/V1 pass).
+
+Full battery **rerun 2026-12-24** on patched `0.1.0rc7-pr27286-pr27287` (image digest
+`sha256:de1dfb71…`, harness `sha256:1be7c92c…`, fresh home): see
+`benchmark/2026-12-24-muse-rocm-xtx-128k/REPORT.md` and GitHub issue
+https://github.com/snailium/muse-inference-rocm-container/issues/1. Headline: **5/8 PASS** —
+T2, A1, A2, A3 and V1 pass; T1 fails because `enable_thinking:false` is a no-op and the
+model's reasoning loop fills the 32,768-token cap; V2/V3 fail on vision reading (wrong PCB
+labels / tyre size). 0 capacity/OOM/restart errors across 98 requests; A1-A3 all complete
+with `--concurrency 1`; 3.13 GiB VRAM free after the suite (4.24 GiB idle after load).
 
 ## KV ceiling experiments (2026-12-23)
 

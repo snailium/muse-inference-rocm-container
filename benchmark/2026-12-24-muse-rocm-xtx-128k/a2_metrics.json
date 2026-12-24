@@ -1,0 +1,21 @@
+{
+ "requests": 21,
+ "prompt_tok": 1407271,
+ "completion_tok": 19423,
+ "ttft_sum": 1910.02,
+ "ttft_med": 96.42,
+ "ttft_max": 154.39,
+ "decode_sum": 274.11,
+ "prefill_tok_s": 736.78,
+ "decode_tok_s": 70.86,
+ "wall_s": 2243.2,
+ "accept_proposed": 59730,
+ "accept_accepted": 16150,
+ "accept_verifies": 3982,
+ "accept_pct": 27.04,
+ "K": 15.0,
+ "sessions": "31-52",
+ "status": "PASS",
+ "ttft_s": 1910.02,
+ "task": "A2"
+}

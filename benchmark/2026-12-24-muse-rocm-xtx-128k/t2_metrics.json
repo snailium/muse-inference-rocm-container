@@ -1,0 +1,18 @@
+{
+ "status": "PASS",
+ "prompt_tok": 171,
+ "completion_tok": 10187,
+ "ttft_s": 0.305,
+ "ttft_content_s": 102.214,
+ "prefill_tok_s": 560.66,
+ "decode_tok_s": 80.69,
+ "wall_s": 126.551,
+ "finish_reason": "stop",
+ "content_chars": 11443,
+ "reasoning_chars": 17259,
+ "task": "T2",
+ "accept_pct": 27.11,
+ "accepted": 8177,
+ "proposed": 30165,
+ "K": 15.0
+}
