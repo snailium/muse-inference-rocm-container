@@ -136,6 +136,8 @@ requests; full report and evidence in
 GHCR (`ghcr.io/snailium/muse-inference-rocm-container/muse-inference-rocm:0.1.0rc7-pr27286-pr27287`);
 remote `:latest` promotion awaits owner decision.
 
+**Direct rerun with the corrected thinking control (2026-12-25): 3/5 direct tasks PASS.** The suite's new thinking preflight selected `reasoning_effort: "low"` (Muse supports `low`/`medium`/`high`/`xhigh`, default `xhigh`, no off; `enable_thinking` is ignored). T1 now PASS (51.1 s, valid 7,313-char HTML; previously 270.5 s with empty content), T2 PASS (29.3 s), V1 PASS (9.6 s); V2/V3 remain FAIL on vision reading (15/21 PCB labels; tyre read as 265/70R16 115S vs 255/70R18 118S). 0 errors/restarts, 3.13 GiB VRAM free after the run. Report and evidence: `benchmark/2026-12-25-muse-rocm-xtx-128k-t1v/REPORT.md`. A1–A3 were not rerun in this direct-only check.
+
 ## API notes: reasoning control
 
 - **Use `reasoning_effort`.** Per upstream `meta-models/muse-inference` docs

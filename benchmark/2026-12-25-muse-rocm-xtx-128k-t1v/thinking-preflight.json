@@ -1,0 +1,210 @@
+{
+  "probed_at": "2026-12-25T06:23:08Z",
+  "base_url": "http://192.168.111.101:18080/v1",
+  "model": "glimmer_1_5",
+  "probe_prompt": "Reply with exactly one word: OK",
+  "max_tokens": 1024,
+  "baseline": [
+    {
+      "status": 200,
+      "wall_s": 2.374,
+      "finish_reason": "stop",
+      "prompt_tokens": 159,
+      "completion_tokens": 154,
+      "reasoning_tokens": 144,
+      "reasoning_chars": 624,
+      "content_chars": 2,
+      "content_head": "OK",
+      "reasoning_head": "We need to parse instruction.\n\nUser: Reply with exactly one word: OK\n\nWe need to reply with exactly one word: OK\n\nProbab"
+    },
+    {
+      "status": 200,
+      "wall_s": 1.825,
+      "finish_reason": "stop",
+      "prompt_tokens": 159,
+      "completion_tokens": 120,
+      "reasoning_tokens": 110,
+      "reasoning_chars": 472,
+      "content_chars": 2,
+      "content_head": "OK",
+      "reasoning_head": "We need to parse instruction.\n\nUser: Reply with exactly one word: OK\n\nWe must reply with exactly one word: OK\n\nProbably "
+    }
+  ],
+  "baseline_signal": 144,
+  "baseline_signal_source": "reasoning_tokens",
+  "baseline_has_reasoning": true,
+  "no_limiter_needed": false,
+  "probes": [
+    {
+      "id": "chat_template_kwargs.enable_thinking_false",
+      "mechanism": "chat_template_kwargs.enable_thinking",
+      "true_off": true,
+      "semantics": "true off via chat_template_kwargs",
+      "fields": {
+        "chat_template_kwargs": {
+          "enable_thinking": false
+        }
+      },
+      "accepted": true,
+      "effective": false,
+      "result": {
+        "status": 200,
+        "wall_s": 1.824,
+        "finish_reason": "stop",
+        "prompt_tokens": 159,
+        "completion_tokens": 120,
+        "reasoning_tokens": 110,
+        "reasoning_chars": 472,
+        "content_chars": 2,
+        "content_head": "OK",
+        "reasoning_head": "We need to parse instruction.\n\nUser: Reply with exactly one word: OK\n\nWe must reply with exactly one word: OK\n\nProbably ",
+        "signal": 110,
+        "signal_source": "reasoning_tokens"
+      }
+    },
+    {
+      "id": "enable_thinking_false_top_level",
+      "mechanism": "enable_thinking (top-level)",
+      "true_off": true,
+      "semantics": "true off via top-level enable_thinking",
+      "fields": {
+        "enable_thinking": false
+      },
+      "accepted": true,
+      "effective": false,
+      "result": {
+        "status": 200,
+        "wall_s": 1.825,
+        "finish_reason": "stop",
+        "prompt_tokens": 159,
+        "completion_tokens": 120,
+        "reasoning_tokens": 110,
+        "reasoning_chars": 472,
+        "content_chars": 2,
+        "content_head": "OK",
+        "reasoning_head": "We need to parse instruction.\n\nUser: Reply with exactly one word: OK\n\nWe must reply with exactly one word: OK\n\nProbably ",
+        "signal": 110,
+        "signal_source": "reasoning_tokens"
+      }
+    },
+    {
+      "id": "reasoning_effort_none",
+      "mechanism": "reasoning_effort",
+      "true_off": true,
+      "semantics": "true off via reasoning_effort=none",
+      "fields": {
+        "reasoning_effort": "none"
+      },
+      "accepted": false,
+      "effective": false,
+      "result": {
+        "status": 400,
+        "wall_s": 0.003,
+        "error": {
+          "error": {
+            "message": "Expected reasoning effort low, medium, high or xhigh",
+            "type": "invalid_request_error",
+            "code": "invalid_value"
+          }
+        }
+      }
+    },
+    {
+      "id": "reasoning_effort_off",
+      "mechanism": "reasoning_effort",
+      "true_off": true,
+      "semantics": "true off via reasoning_effort=off",
+      "fields": {
+        "reasoning_effort": "off"
+      },
+      "accepted": false,
+      "effective": false,
+      "result": {
+        "status": 400,
+        "wall_s": 0.002,
+        "error": {
+          "error": {
+            "message": "Expected reasoning effort low, medium, high or xhigh",
+            "type": "invalid_request_error",
+            "code": "invalid_value"
+          }
+        }
+      }
+    },
+    {
+      "id": "reasoning_effort_low",
+      "mechanism": "reasoning_effort",
+      "true_off": false,
+      "semantics": "lowest supported reasoning effort (no true off mode)",
+      "fields": {
+        "reasoning_effort": "low"
+      },
+      "accepted": true,
+      "effective": true,
+      "result": {
+        "status": 200,
+        "wall_s": 0.539,
+        "finish_reason": "stop",
+        "prompt_tokens": 159,
+        "completion_tokens": 30,
+        "reasoning_tokens": 20,
+        "reasoning_chars": 86,
+        "content_chars": 2,
+        "content_head": "OK",
+        "reasoning_head": "Reply with exactly one word: OK\n\nWe need output exactly one word: OK\n\nProbably just OK",
+        "signal": 20,
+        "signal_source": "reasoning_tokens"
+      }
+    },
+    {
+      "id": "chat_template_kwargs.reasoning_effort_low",
+      "mechanism": "chat_template_kwargs.reasoning_effort",
+      "true_off": false,
+      "semantics": "lowest supported reasoning effort via chat_template_kwargs (no true off mode)",
+      "fields": {
+        "chat_template_kwargs": {
+          "reasoning_effort": "low"
+        }
+      },
+      "accepted": true,
+      "effective": true,
+      "result": {
+        "status": 200,
+        "wall_s": 0.535,
+        "finish_reason": "stop",
+        "prompt_tokens": 159,
+        "completion_tokens": 30,
+        "reasoning_tokens": 20,
+        "reasoning_chars": 86,
+        "content_chars": 2,
+        "content_head": "OK",
+        "reasoning_head": "Reply with exactly one word: OK\n\nWe need output exactly one word: OK\n\nProbably just OK",
+        "signal": 20,
+        "signal_source": "reasoning_tokens"
+      }
+    }
+  ],
+  "selected": {
+    "id": "reasoning_effort_low",
+    "mechanism": "reasoning_effort",
+    "request_fields": {
+      "reasoning_effort": "low"
+    },
+    "true_off": false,
+    "semantics": "lowest supported reasoning effort (no true off mode)",
+    "harness": {
+      "compat": {
+        "thinkingFormat": "openai",
+        "supportsReasoningEffort": true
+      },
+      "reasoningEfforts": {
+        "low": "low",
+        "medium": "medium",
+        "high": "high",
+        "xhigh": "xhigh"
+      },
+      "agentDefaultReasoningEffort": "low"
+    },
+    "note": "Add request_fields to every direct test request. Glimmer/Muse has no off mode: low is the limiter; document it as lowest effort."
+  }
+}

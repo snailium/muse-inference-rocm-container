@@ -1,0 +1,30 @@
+{
+ "task": "v3",
+ "thinking_control": {
+  "selected_id": "reasoning_effort_low",
+  "request_fields": {
+   "reasoning_effort": "low"
+  },
+  "true_off": false,
+  "semantics": "lowest supported reasoning effort (no true off mode)"
+ },
+ "wall_s": 19.916,
+ "finish_reason": "stop",
+ "prompt_tokens": 1220,
+ "completion_tokens": 705,
+ "reasoning_tokens": 248,
+ "content_chars": 725,
+ "reasoning_chars": 879,
+ "status": "FAIL",
+ "prompt_tok": 1220,
+ "completion_tok": 705,
+ "ttft_s": null,
+ "prefill_tok_s": null,
+ "decode_tok_s": null,
+ "accept_pct": 10.39,
+ "accepted": 430,
+ "proposed": 4140,
+ "K": 15,
+ "completion_tok_source": "usage",
+ "prompt_tok_source": "usage prompt_tokens"
+}

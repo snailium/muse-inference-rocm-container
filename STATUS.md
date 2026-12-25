@@ -44,6 +44,13 @@ model's reasoning loop fills the 32,768-token cap; V2/V3 fail on vision reading 
 labels / tyre size). 0 capacity/OOM/restart errors across 98 requests; A1-A3 all complete
 with `--concurrency 1`; 3.13 GiB VRAM free after the suite (4.24 GiB idle after load).
 
+Direct-task rerun **2026-12-25** after the suite's thinking-control preflight: `reasoning_effort: "low"`
+was selected (Muse has `low`/`medium`/`high`/`xhigh`, default `xhigh`, no off; `enable_thinking` is
+ignored). Report: `benchmark/2026-12-25-muse-rocm-xtx-128k-t1v/REPORT.md`. Headline: **T1 PASS**
+(51.1 s, valid HTML), **T2 PASS** (29.3 s), **V1 PASS** (9.6 s); **V2/V3 still FAIL** (vision
+reading: 15/21 PCB labels; tyre 265/70R16 115S vs 255/70R18 118S). 0 capacity/OOM/restart errors;
+3.13 GiB VRAM free after the run. A1–A3 were not rerun.
+
 ## KV ceiling experiments (2026-12-23)
 
 See `benchmark/2026-12-23-muse-rocm-xtx/KV-CEILING-EXPERIMENTS.md`. Summary:

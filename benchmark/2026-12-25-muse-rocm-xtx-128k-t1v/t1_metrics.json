@@ -1,0 +1,33 @@
+{
+ "task": "t1",
+ "thinking_control": {
+  "selected_id": "reasoning_effort_low",
+  "request_fields": {
+   "reasoning_effort": "low"
+  },
+  "true_off": false,
+  "semantics": "lowest supported reasoning effort (no true off mode)"
+ },
+ "ttft_s": 0.302,
+ "ttft_content_s": 3.178,
+ "wall_s": 51.108,
+ "finish_reason": "stop",
+ "content_chars": 7325,
+ "reasoning_chars": 512,
+ "usage": null,
+ "raw_lines": 2639,
+ "reasoning_chunks": 199,
+ "content_chunks": 2437,
+ "error_lines": 0,
+ "status": "PASS",
+ "prompt_tok": 180,
+ "completion_tok": 3142,
+ "prefill_tok_s": 596.03,
+ "decode_tok_s": 61.84,
+ "accept_pct": 18.66,
+ "accepted": 2315,
+ "proposed": 12405,
+ "K": 15,
+ "prompt_tok_source": "usage prompt_tokens (same-prompt max_tokens=1 diagnostic)",
+ "completion_tok_source": "DFlash accepted+verifies (stream has no usage)"
+}

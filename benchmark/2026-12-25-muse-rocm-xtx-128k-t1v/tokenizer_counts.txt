@@ -1,0 +1,3 @@
+Tokenizer: muse_inference/tokenizers/glimmer_1_5/tokenizer.json (inside image, dsh=de1dfb71)
+T1 content_tokens=2892 reasoning_tokens=240 both_text_tokens=3132 (DFlash accepted+verifies=3142)
+T2 content_tokens=3674 reasoning_tokens=48 both_text_tokens=3722 (DFlash accepted+verifies=3732)

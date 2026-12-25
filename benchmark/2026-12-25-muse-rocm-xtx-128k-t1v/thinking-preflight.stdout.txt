@@ -1,0 +1,9 @@
+baseline: signal=144 (reasoning_tokens), has_reasoning=True
+  chat_template_kwargs.enable_thinking_false       status=200  accepted=True  effective=False signal=110 finish=stop content=2
+  enable_thinking_false_top_level                  status=200  accepted=True  effective=False signal=110 finish=stop content=2
+  reasoning_effort_none                            status=400  accepted=False effective=False signal=None finish=None content=None
+  reasoning_effort_off                             status=400  accepted=False effective=False signal=None finish=None content=None
+  reasoning_effort_low                             status=200  accepted=True  effective=True  signal=20 finish=stop content=2
+  chat_template_kwargs.reasoning_effort_low        status=200  accepted=True  effective=True  signal=20 finish=stop content=2
+SELECTED: {"id": "reasoning_effort_low", "mechanism": "reasoning_effort", "request_fields": {"reasoning_effort": "low"}, "true_off": false, "semantics": "lowest supported reasoning effort (no true off mode)", "harness": {"compat": {"thinkingFormat": "openai", "supportsReasoningEffort": true}, "reasoningEfforts": {"low": "low", "medium": "medium", "high": "high", "xhigh": "xhigh"}, "agentDefaultReasoningEffort": "low"}, "note": "Add request_fields to every direct test request. Glimmer/Muse has no off mode: low is the limiter; document it as lowest effort."}
+wrote /home/gwang/deepseek-workspace/llama.cpp/muse-inference-rocm-container/benchmark/2026-12-25-muse-rocm-xtx-128k-t1v/thinking-preflight.json

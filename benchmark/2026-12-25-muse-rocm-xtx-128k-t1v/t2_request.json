@@ -1,0 +1,12 @@
+{
+ "model": "glimmer_1_5",
+ "messages": [
+  {
+   "role": "user",
+   "content": "制作一张SVG，解释宇宙大爆炸理论。请输出完整的SVG代码，文字用中文。"
+  }
+ ],
+ "max_tokens": 32768,
+ "stream": true,
+ "reasoning_effort": "low"
+}
