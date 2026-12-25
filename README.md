@@ -136,6 +136,30 @@ requests; full report and evidence in
 GHCR (`ghcr.io/snailium/muse-inference-rocm-container/muse-inference-rocm:0.1.0rc7-pr27286-pr27287`);
 remote `:latest` promotion awaits owner decision.
 
+## API notes: reasoning control
+
+- **Use `reasoning_effort`.** Per upstream `meta-models/muse-inference` docs
+  (`README.md`, `tokenizers/glimmer_1_5/README.md`) and the
+  `Muse-Glimmer-1.5-30B` model card, control reasoning depth via the top-level
+  `"reasoning_effort"` request field (or
+  `chat_template_kwargs: {"reasoning_effort": "..."}`), with allowed values
+  `"low"`, `"medium"`, `"high"`, or `"xhigh"` (default: `"xhigh"`).
+- **`enable_thinking` is not supported.**
+  `chat_template_kwargs: {"enable_thinking": false}` is not documented or
+  supported by `muse-inference` or the Glimmer 1.5 chat template and is
+  silently ignored (leaving the default `"xhigh"` active). There is no
+  thinking-off mode (`"off"` / `"none"` returns HTTP 400); use
+  `"reasoning_effort": "low"` for minimal thinking.
+
+```json
+{
+  "model": "glimmer_1_5",
+  "messages": [{"role": "user", "content": "Say hello."}],
+  "max_tokens": 500,
+  "reasoning_effort": "low"
+}
+```
+
 ## Upstream references
 
 - Engine repo: https://github.com/meta-models/muse-inference
