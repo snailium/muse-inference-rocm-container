@@ -28,9 +28,26 @@ if [ ! -d "$ET_DIR/.git" ]; then
 fi
 
 if [ "$APPLY_PATCHES" = "1" ]; then
-  echo "=== Resetting ExecuTorch and applying patches/*.patch ==="
+  echo "=== Applying muse-inference patches to $MI_DIR ==="
+  for patch in "$REPO_ROOT"/patches/muse-inference-*.patch; do
+    [ -e "$patch" ] || continue
+    if patch -d "$MI_DIR" -p1 -R --dry-run --silent < "$patch" >/dev/null 2>&1; then
+      echo "Already applied: $(basename "$patch")"
+    else
+      echo "Applying $(basename "$patch")"
+      patch -d "$MI_DIR" -p1 --dry-run < "$patch"
+      patch -d "$MI_DIR" -p1 < "$patch"
+    fi
+  done
+
+  echo "=== Resetting ExecuTorch and applying ExecuTorch patches ==="
   git -C "$ET_DIR" checkout -- .
+  rm -f "$ET_DIR"/exir/_serialize/*.fbs
   for patch in "$REPO_ROOT"/patches/*.patch; do
+    [ -e "$patch" ] || continue
+    case "$(basename "$patch")" in
+      muse-inference-*) continue ;;
+    esac
     echo "Applying $(basename "$patch")"
     git -C "$ET_DIR" apply --check "$patch"
     git -C "$ET_DIR" apply "$patch"
@@ -43,6 +60,9 @@ cat > "$WORK_DIR/run_build.sh" << 'EOS'
 #!/usr/bin/env bash
 set -euo pipefail
 export DEBIAN_FRONTEND=noninteractive
+export PIP_CACHE_DIR=/work/pip-cache
+export TMPDIR=/work/tmp
+mkdir -p "$PIP_CACHE_DIR" "$TMPDIR"
 
 echo "=== [1/4] apt install ==="
 apt-get update -qq
@@ -56,17 +76,17 @@ if [ ! -d /work/venv ]; then
 fi
 source /work/venv/bin/activate
 if ! python3 -c "import torch, yaml" 2>/dev/null; then
-  pip install -q --upgrade pip
-  pip install -q pyyaml uv
-  pip install -q --index-url https://download.pytorch.org/whl/cpu torch==2.15.0+cpu
+  pip install --no-cache-dir -q --upgrade pip
+  pip install --no-cache-dir -q pyyaml uv
+  pip install --no-cache-dir -q --index-url https://download.pytorch.org/whl/cpu torch==2.15.0+cpu
 fi
 ROCM_INDEX="https://stable.repo.amd.com/rocm/whl-next/"
 # rocm-sdk-core 10.0.0 fails uv entry-point validation ("amdclang++"); install via pip --no-deps first.
 if ! python3 -c "import rocm_sdk_core" 2>/dev/null; then
-  pip install -q --no-deps --index-url "$ROCM_INDEX" rocm-sdk-core==10.0.0
+  pip install --no-cache-dir -q --no-deps --index-url "$ROCM_INDEX" rocm-sdk-core==10.0.0
 fi
 if ! python3 -c "import rocm_sdk_devel" 2>/dev/null; then
-  pip install -q --index-url "$ROCM_INDEX" rocm==10.0.0 rocm-sdk-libraries==10.0.0 rocm-sdk-devel==10.0.0
+  pip install --no-cache-dir -q --index-url "$ROCM_INDEX" rocm==10.0.0 rocm-sdk-libraries==10.0.0 rocm-sdk-devel==10.0.0
 fi
 rocm-sdk init
 ROCM_ROOT="$(rocm-sdk path --root)"

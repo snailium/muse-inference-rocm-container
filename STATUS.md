@@ -8,7 +8,7 @@
 | ROCm sdk wheels | runtime pinned `10.2.0` (10.0.0/10.1.0/10.2.0 all have Linux wheels; corrected 2026-12-23 — the earlier win-only claim came from a truncated index page); soname gate in install script proves `libamdhip64.so.7`/`libhipblas.so.3`/`librocblas.so.5` present. Source build used `rocm-sdk-{core,libraries,devel}==10.0.0` |
 | Base image | **Ubuntu 26.04 default** (python 3.14.4, glibc 2.43; gates passed incl. import under 3.14). Upstream recommends no OS (floors: glibc 2.34, py 3.11). The `:0.1.0rc7-u2404` fallback image was removed 2026-12-23 to free disk for the ExecuTorch source build; rebuildable from `.devops/muse-inference-rocm.Dockerfile` with `BASE_IMAGE=docker.io/library/ubuntu:24.04` |
 | ARG quirk | this BuildKit truncates space-containing ARG defaults at first space (probe-verified); `ROCM_DEVICE_ARCHS` is comma-separated for that reason |
-| Build | **DONE** on .101: `muse-inference-rocm:0.1.0rc7` (slim gfx1100 base, 6.13 GB); patched images built from ExecuTorch `3c0b0e2a` + PR #27286 + PR #27287: **`muse-inference-rocm:0.1.0rc7-pr27286-pr27287` / `muse-inference-rocm:latest`** (6.22 GB). GHCR candidate **`ghcr.io/snailium/muse-inference-rocm-container/muse-inference-rocm:0.1.0rc7-pr27286-pr27287`** pushed 2026-12-24 (digest `sha256:de1dfb71…`); remote `:latest` not promoted yet (owner decision) |
+| Build | **DONE** on .101: `muse-inference-rocm:0.1.0rc7` (slim gfx1100 base, 6.13 GB); patched images built from ExecuTorch `3c0b0e2a` + PR #27286 + PR #27287: `muse-inference-rocm:0.1.0rc7-pr27286-pr27287` (6.22 GB, GHCR candidate `sha256:de1dfb71…`); current local **`:latest`** is **`muse-inference-rocm:0.1.0rc7-pr27286-pr27287-video`** (`5543a2c80062`, 6.25 GB) adding Native MP4/H.264 video (FFmpeg 8.0.4), `--video-fps` / `--max-video-pixels`, and per-request dynamic `fps`. Remote `:latest` and the `-video` tag are not pushed yet (owner decision) |
 | Deploy | **No compose/Portainer deployment** (compose service still gated behind `profiles: ["deploy"]`). Standalone test container `muse-rocm-smoke` runs on .101 port 18080 from **`muse-inference-rocm:latest`** |
 | Model pull | runtime step, not in image (~19.8 GB) |
 
@@ -67,11 +67,17 @@ See `benchmark/2026-12-23-muse-rocm-xtx/KV-CEILING-EXPERIMENTS.md`. Summary:
 - Current image/container: `muse-rocm-smoke` from **`muse-inference-rocm:latest`** (`0.1.0rc7-pr27286-pr27287`, patches in `patches/`),
   full config (`smoke-config.toml`, `--native-kv-storage q4_1`, `--concurrency 1 --prefix-cache-entries 0`, no `--offgraph_initial_capacity` wrapper), port 18080.
 
-## Upstream PRs merged into `:latest` (2026-12-24)
+## Upstream PRs / patches merged into `:latest` (2026-12-25)
 
 - **PR #27286** (`patches/pr27286-swa-ring-cell-cache.patch`): https://github.com/pytorch/executorch/pull/27286 — single-session SWA ring buffers in `CellCache` (base 39/52 + DFlash2 5/5 layers in FP16, 4096 rows) + draft KV config propagation.
 - **PR #27287** (`patches/pr27287-kv-conditional-host-stage.patch`): https://github.com/pytorch/executorch/pull/27287 — conditional host-staged KV pool growth fallback (`plan_kv_growth`).
-- Rebuild scripts: `scripts/build-patched-worker.sh` + `scripts/build-rocm-image.sh` (`.devops/muse-inference-rocm-patched.Dockerfile`).
+- **Native MP4 video + `--video-fps` + per-request `fps`** (`patches/z-rocm-native-video-and-fps.patch` + `patches/muse-inference-rocm-video-and-fps.patch`): private shared FFmpeg 8.0.4 H.264/MP4 decoder + `vision_video_encoder` export (`scripts/export-native-vision-video.sh`) + multi-span `NativeVisionBridge` + server `--video-fps` / `--max-video-pixels` + per-request `video_url.fps` / `part.fps` override (`(0, 120]`, HTTP 400 on invalid).
+- **Live GPU check (2026-12-25, XTX / `muse-rocm-smoke:18080`, `vision-video.ptn`):**
+  - Export parity: `0.000000e+00` against `vision_tower.py` and HF `pixel_shuffle`; `program.safetensors` identical `1,802,768,832` bytes (100% deduplicated).
+  - Idle VRAM: `21.30 GB used / 4.45 GB free`.
+  - Still image (`open-webui-demo.png`): 4.23 s PASS; real 4 s MP4 (`demo_clip.mp4`, 2 fps): 3.79 s (`463` prompt tokens) PASS.
+  - Zero-restart per-request `fps` test on `flash_30fps.mp4` (0.13 s red `"GOAL 77"` flash at `0.233–0.333 s`): default `2.0` fps missed flash (`317` tokens, 3.83 s); `part.fps=15` detected `"GOAL 77"` (`1,253` tokens, 6.33 s); `video_url.fps=30` detected `"GOAL 77"` at `approx. 0.2s to 0.35s` (`2,333` tokens, 10.85 s); invalid `0` / `200` / `true` / both returned HTTP 400.
+- Rebuild scripts: `scripts/export-native-vision-video.sh`, `scripts/build-patched-worker.sh`, and `scripts/build-rocm-image.sh` (`.devops/muse-inference-rocm-patched.Dockerfile`).
 
 ## TODO
 

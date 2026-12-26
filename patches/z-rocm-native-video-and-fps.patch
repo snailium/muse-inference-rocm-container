@@ -1,0 +1,1155 @@
+diff --git a/backends/native/examples/hf_llm/export_image_encoder.py b/backends/native/examples/hf_llm/export_image_encoder.py
+index 16d8ff9..b59a0a0 100644
+--- a/backends/native/examples/hf_llm/export_image_encoder.py
++++ b/backends/native/examples/hf_llm/export_image_encoder.py
+@@ -28,8 +28,10 @@ unless ``--allow_geometry_mismatch`` asks for a PTN only tests run.
+ """
+ 
+ import argparse
++import json
+ from collections.abc import Collection, Mapping
+ from pathlib import Path
++from zipfile import ZipFile
+ 
+ import torch
+ import torch.nn as nn
+@@ -44,6 +46,7 @@ from executorch.exir.native import to_native
+ from executorch.extension.llm.export.image_encoder import (
+     export_image_encoder as export_program,
+     IMAGE_ENCODERS,
++    MuseGlimmerVideoEncoder,
+     POSITION_ORDERS,
+ )
+ from huggingface_hub import ModelInfo
+@@ -122,17 +125,30 @@ def export_ptn(
+     max_patches: int,
+     metadata: Mapping[str, str],
+     accept_projector_types: Collection[str] = (),
++    vision_video: bool = False,
+ ) -> None:
+     """Loads the mmproj at ``mmproj`` into ``encoder``, accepting the projector
+     types ``accept_projector_types`` names as ``load_mmproj`` does, exports it
+     for images of up to ``max_patches`` patches and writes the PTN to
+-    ``output``."""
++    ``output``. When ``vision_video`` is true, also exports
++    ``vision_video_encoder`` sharing the same deduplicated weights."""
+     # The load checks the mmproj's merge size against the encoder's.
+     load_mmproj(encoder, mmproj, accept_projector_types)
+     vision = vision_metadata(encoder)
+-    program = export_program(encoder, max_patches)
+-    to_native({"vision_encoder": program}, metadata={**metadata, **vision}).save(
+-        output, annotations=VISION_ANNOTATIONS
++    programs = {"vision_encoder": export_program(encoder, max_patches)}
++    annotations = {
++        "vision": {"version": "0.1", "methods": {"vision_encoder": {}}}
++    }
++    if vision_video:
++        video_encoder = MuseGlimmerVideoEncoder(encoder).eval()
++        video_max_patches = max_patches - (max_patches % video_encoder.video_group)
++        video_encoder.check_bound(video_max_patches)
++        programs["vision_video_encoder"] = export_program(
++            video_encoder, video_max_patches
++        )
++        annotations["vision"]["methods"]["vision_video_encoder"] = {}
++    to_native(programs, metadata={**metadata, **vision}).save(
++        output, annotations=annotations
+     )
+ 
+ 
+@@ -184,6 +200,19 @@ def main(
+         "for a file known to keep the model's converter layout, which the "
+         "shape checks cannot verify. Repeatable.",
+     )
++    parser.add_argument(
++        "--vision_video",
++        action="store_true",
++        help="Also export vision_video_encoder (4x spatial mean pooling for "
++        "dual-frame MP4 video) sharing deduplicated weights with vision_encoder.",
++    )
++    parser.add_argument(
++        "--source_metadata_from",
++        type=Path,
++        default=None,
++        help="Copy general.source.config.* / config_json.sha256 metadata keys "
++        "from an existing paired PTN.",
++    )
+     args = parser.parse_args()
+     output, mmproj = Path(args.output), Path(args.mmproj)
+     if output.resolve() == mmproj.resolve() or (
+@@ -217,6 +246,16 @@ def main(
+             args.mmproj, published=gguf_published, endpoint=gguf_endpoint
+         )
+     )
++    if args.source_metadata_from is not None:
++        with ZipFile(args.source_metadata_from) as zf:
++            existing_meta = json.loads(zf.read("metadata.json"))
++        for key in (
++            "general.source.config.files",
++            "general.source.config.sha256",
++            "general.source.config_json.sha256",
++        ):
++            if key in existing_meta:
++                provenance[key] = existing_meta[key]
+     export_ptn(
+         encoder,
+         args.mmproj,
+@@ -224,6 +263,7 @@ def main(
+         args.max_patches,
+         provenance,
+         args.mmproj_projector_type,
++        vision_video=args.vision_video,
+     )
+ 
+ 
+diff --git a/examples/models/muse-glimmer/runtime/backend_factory.cpp b/examples/models/muse-glimmer/runtime/backend_factory.cpp
+index a31bef1..ceeadb5 100644
+--- a/examples/models/muse-glimmer/runtime/backend_factory.cpp
++++ b/examples/models/muse-glimmer/runtime/backend_factory.cpp
+@@ -18,6 +18,9 @@
+ #include <executorch/backends/native/runtime/deserialize/Package.h>
+ #include <executorch/backends/native/runtime/engine/ggml/GgmlBackendReportJson.h>
+ #include <executorch/backends/native/runtime/engine/ggml/GgmlEngine.h>
++#ifdef MUSE_GLIMMER_VIDEO
++#include <executorch/examples/models/muse-glimmer/runtime/engine/muse_glimmer_video.h>
++#endif
+ #include <executorch/examples/models/muse-glimmer/runtime/engine/native_vision_bridge.h>
+ #include <executorch/examples/models/muse-glimmer/runtime/engine/native_vision_inputs.h>
+ #include <executorch/extension/llm/runner/constants.h>
+@@ -348,6 +351,19 @@ runtime::Result<MuseGlimmerBackend> create_native_backend(
+   if (session_tokens <= 1) {
+     return refuse_dflash("sessions need room for a prompt and prediction");
+   }
++  bool native_has_video = false;
++#ifdef MUSE_GLIMMER_VIDEO
++  native_has_video =
++      vision && vision->has_video() && muse_glimmer_video_available();
++#endif
++  if (vision) {
++    std::fprintf(
++        stderr,
++        "Muse Glimmer native: video %s (video_fps=%.2f, max_video_pixels=%lld)\n",
++        native_has_video ? "enabled" : "disabled",
++        config.image_limits.video_fps,
++        static_cast<long long>(config.image_limits.max_video_pixels));
++  }
+   MuseGlimmerPreparationSpec spec{
+       aten::ScalarType::Float,
+       vision ? static_cast<int32_t>(vision->hidden_width()) : 0,
+@@ -359,18 +375,23 @@ runtime::Result<MuseGlimmerBackend> create_native_backend(
+               (vision->merge() * vision->merge())
+              : 0,
+       config.image_limits,
+-      config.bos_id};
++      config.bos_id,
++      kMuseGlimmerImagePatchTokenId,
++      kMuseGlimmerImageStartTokenId,
++      kMuseGlimmerImageEndTokenId,
++      native_has_video};
+   if (vision) {
+-    spec.prepare_native_image =
++    spec.native_min_video_rows = vision->min_video_rows();
++    spec.prepare_native_media =
+         [weak = std::weak_ptr<NativeVisionBridge>(vision)](
+             // The callback uses the ET_EXPERIMENTAL batching types.
+             // @lint-ignore CLANGTIDY facebook-hte-Deprecated
+             // @lint-ignore CLANGTIDY clang-diagnostic-deprecated-declarations
+             std::vector<batching::Token> tokens,
+-            MuseGlimmerPlacedImage image) {
++            std::vector<MuseGlimmerPlacedImage> images) {
+           const auto bridge = weak.lock();
+           return bridge
+-              ? bridge->prepare(std::move(tokens), std::move(image))
++              ? bridge->prepare(std::move(tokens), std::move(images))
+               // @lint-ignore CLANGTIDY facebook-hte-Deprecated
+               // @lint-ignore CLANGTIDY clang-diagnostic-deprecated-declarations
+               : batching::PreparedInputPtr{};
+diff --git a/examples/models/muse-glimmer/runtime/engine/muse_glimmer_video_sampling.h b/examples/models/muse-glimmer/runtime/engine/muse_glimmer_video_sampling.h
+index 4f0677a..4e84ca8 100644
+--- a/examples/models/muse-glimmer/runtime/engine/muse_glimmer_video_sampling.h
++++ b/examples/models/muse-glimmer/runtime/engine/muse_glimmer_video_sampling.h
+@@ -99,6 +99,10 @@ runtime::Result<std::vector<MuseGlimmerVideoPair>> sample_pairs(
+   if (frame_count <= 0 || !std::isfinite(duration) || duration <= 0) {
+     return Error::InvalidExternalData;
+   }
++  if (!std::isfinite(limits.video_fps) || limits.video_fps <= 0.0 ||
++      limits.video_fps > kMaxMuseGlimmerVideoFps) {
++    return Error::InvalidArgument;
++  }
+   ET_ASSIGN_OR_RETURN(
+       grid, muse_glimmer_image_grid(width, height, max_tokens_per_pair, true));
+   if (frame_count > kMaxSourceFrames) {
+@@ -106,8 +110,10 @@ runtime::Result<std::vector<MuseGlimmerVideoPair>> sample_pairs(
+   }
+   const int samples = std::max<int>(
+       2,
+-      static_cast<int>(
+-          std::min({600.0, static_cast<double>(frame_count), duration * 2})) /
++      static_cast<int>(std::min(
++          {600.0,
++           static_cast<double>(frame_count),
++           duration * limits.video_fps})) /
+           2 * 2);
+   const int64_t pixel_count = int64_t(grid.width) * grid.height * samples;
+   if (pixel_count > limits.max_image_pixels) {
+diff --git a/examples/models/muse-glimmer/runtime/engine/muse_glimmer_vision_runtime.h b/examples/models/muse-glimmer/runtime/engine/muse_glimmer_vision_runtime.h
+index 39acf5c..81d3b8e 100644
+--- a/examples/models/muse-glimmer/runtime/engine/muse_glimmer_vision_runtime.h
++++ b/examples/models/muse-glimmer/runtime/engine/muse_glimmer_vision_runtime.h
+@@ -40,13 +40,17 @@ struct MuseGlimmerRGBImage {
+   std::vector<uint8_t> second_frame;
+ };
+ 
+-inline constexpr int64_t kMaxMuseGlimmerVideoPixels = 96 * 1024 * 1024;
++inline constexpr int64_t kDefaultMuseGlimmerVideoPixels = 96 * 1024 * 1024;
++inline constexpr int64_t kMaxMuseGlimmerVideoPixels = 512LL * 1024 * 1024;
++inline constexpr double kDefaultMuseGlimmerVideoFps = 2.0;
++inline constexpr double kMaxMuseGlimmerVideoFps = 120.0;
+ 
+ struct MuseGlimmerImageLimits {
+   size_t max_encoded_bytes = 20 * 1024 * 1024;
+   int32_t max_image_dimension = 32768;
+   int64_t max_image_pixels = 16 * 1024 * 1024;
+-  int64_t max_video_pixels = kMaxMuseGlimmerVideoPixels;
++  int64_t max_video_pixels = kDefaultMuseGlimmerVideoPixels;
++  double video_fps = kDefaultMuseGlimmerVideoFps;
+ };
+ 
+ struct MuseGlimmerImageGrid {
+diff --git a/examples/models/muse-glimmer/runtime/engine/native_vision_bridge.cpp b/examples/models/muse-glimmer/runtime/engine/native_vision_bridge.cpp
+index ab79b25..41c0e6f 100644
+--- a/examples/models/muse-glimmer/runtime/engine/native_vision_bridge.cpp
++++ b/examples/models/muse-glimmer/runtime/engine/native_vision_bridge.cpp
+@@ -15,13 +15,13 @@
+ 
+ namespace executorch::extension::llm {
+ namespace {
+-struct ImageRequest {
++struct MediaRequest {
+   // The request keeps the original ET_EXPERIMENTAL batching tokens.
+   // @lint-ignore CLANGTIDY facebook-hte-Deprecated
+   // @lint-ignore CLANGTIDY clang-diagnostic-deprecated-declarations
+   std::vector<batching::Token> tokens;
+-  MuseGlimmerPlacedImage image;
+-  std::optional<std::vector<float>> image_rows;
++  std::vector<MuseGlimmerPlacedImage> items;
++  std::vector<std::optional<std::vector<float>>> encoded_rows;
+ };
+ } // namespace
+ 
+@@ -62,37 +62,59 @@ batching::PreparedInputPtr NativeVisionBridge::prepare(
+     // @lint-ignore CLANGTIDY clang-diagnostic-deprecated-declarations
+     std::vector<batching::Token> tokens,
+     MuseGlimmerPlacedImage image) {
+-  const auto span = image.span;
+-  if (tokens.empty() || span.offset > tokens.size()) {
+-    return nullptr;
+-  }
+-  if (span.size == 0 || span.size > tokens.size() - span.offset ||
+-      span.size != static_cast<size_t>(image.grid.soft_tokens)) {
++  std::vector<MuseGlimmerPlacedImage> items;
++  items.push_back(std::move(image));
++  return prepare(std::move(tokens), std::move(items));
++}
++
++// @lint-ignore CLANGTIDY facebook-hte-Deprecated
++// @lint-ignore CLANGTIDY clang-diagnostic-deprecated-declarations
++batching::PreparedInputPtr NativeVisionBridge::prepare(
++    // @lint-ignore CLANGTIDY facebook-hte-Deprecated
++    // @lint-ignore CLANGTIDY clang-diagnostic-deprecated-declarations
++    std::vector<batching::Token> tokens,
++    std::vector<MuseGlimmerPlacedImage> images) {
++  if (tokens.empty() || images.empty()) {
+     return nullptr;
+   }
+-  // Text positions by token id, the image's rows by its content key; it owns
+-  // no image or embedding backing.
+   auto identity = std::make_shared<batching::PrefixIdentity>();
+   const auto ids = std::make_shared<const std::vector<batching::Token>>(tokens);
+-  const size_t after = span.offset + span.size;
+-  if (span.offset > 0) {
+-    identity->spans.emplace_back(batching::TokenSpan{ids, 0, span.offset});
++  size_t cursor = 0;
++  for (const auto& item : images) {
++    const auto span = item.span;
++    if (span.offset < cursor || span.offset > tokens.size() || span.size == 0 ||
++        span.size > tokens.size() - span.offset ||
++        span.size != static_cast<size_t>(item.grid.soft_tokens)) {
++      return nullptr;
++    }
++    if (!item.image.second_frame.empty() && !encoder_.has_video()) {
++      return nullptr;
++    }
++    if (span.offset > cursor) {
++      identity->spans.emplace_back(
++          batching::TokenSpan{ids, cursor, span.offset - cursor});
++    }
++    identity->spans.emplace_back(batching::OpaqueSpan{
++        muse_glimmer_image_key(item.image, item.grid, key_domain_),
++        0,
++        span.size});
++    cursor = span.offset + span.size;
+   }
+-  identity->spans.emplace_back(batching::OpaqueSpan{
+-      muse_glimmer_image_key(image.image, image.grid, key_domain_),
+-      0,
+-      span.size});
+-  if (after < tokens.size()) {
++  if (cursor < tokens.size()) {
+     identity->spans.emplace_back(
+-        batching::TokenSpan{ids, after, tokens.size() - after});
++        batching::TokenSpan{ids, cursor, tokens.size() - cursor});
+   }
+-  auto request = std::make_shared<ImageRequest>(ImageRequest{
+-      .tokens = tokens, .image = std::move(image), .image_rows = std::nullopt});
++  const size_t item_count = images.size();
++  auto request = std::make_shared<MediaRequest>(MediaRequest{
++      .tokens = tokens,
++      .items = std::move(images),
++      .encoded_rows =
++          std::vector<std::optional<std::vector<float>>>(item_count)});
+   const auto seed = tokens.back();
+   return prefill_.make_input(
+       std::move(tokens),
+       seed,
+-      [weak = weak_from_this(), request = std::move(request), span](
++      [weak = weak_from_this(), request = std::move(request)](
+           size_t first, size_t rows, runtime::Span<float> dst) {
+         auto bridge = weak.lock();
+         ptn::NativeExecutor* decoder =
+@@ -100,29 +122,48 @@ batching::PreparedInputPtr NativeVisionBridge::prepare(
+         if (!decoder) {
+           return false;
+         }
+-        const size_t begin = std::max(span.offset, first);
+-        const size_t end = std::min(span.offset + span.size, first + rows);
+-        // A slice past a reused image never encodes it.
+-        if (begin < end && !request->image_rows) {
+-          try {
+-            request->image_rows.emplace(bridge->encoder_.encode(
+-                request->image.image, request->image.grid));
+-          } catch (const std::exception& error) {
+-            std::fprintf(
+-                stderr, "native vision: encode failed: %s\n", error.what());
+-            return false;
++        // Encode any media spans intersected by this slice before reading text
++        // embeddings; slices past reused spans never encode them.
++        for (size_t i = 0; i < request->items.size(); ++i) {
++          const auto& item = request->items[i];
++          const size_t begin = std::max(item.span.offset, first);
++          const size_t end =
++              std::min(item.span.offset + item.span.size, first + rows);
++          if (begin < end && !request->encoded_rows[i]) {
++            try {
++              if (!item.image.second_frame.empty()) {
++                request->encoded_rows[i].emplace(
++                    bridge->encoder_.encode_video(item.image, item.grid));
++              } else {
++                request->encoded_rows[i].emplace(
++                    bridge->encoder_.encode(item.image, item.grid));
++              }
++            } catch (const std::exception& error) {
++              std::fprintf(
++                  stderr,
++                  "native vision: encode failed: %s\n",
++                  error.what());
++              return false;
++            }
+           }
+         }
+         if (!decoder->read_decoder_embeddings(
+                 {request->tokens.data() + first, rows}, dst)) {
+           return false;
+         }
+-        if (begin < end) {
+-          const size_t width = bridge->encoder_.hidden_width();
+-          std::copy_n(
+-              request->image_rows->data() + (begin - span.offset) * width,
+-              (end - begin) * width,
+-              dst.data() + (begin - first) * width);
++        const size_t width = bridge->encoder_.hidden_width();
++        for (size_t i = 0; i < request->items.size(); ++i) {
++          const auto& item = request->items[i];
++          const size_t begin = std::max(item.span.offset, first);
++          const size_t end =
++              std::min(item.span.offset + item.span.size, first + rows);
++          if (begin < end) {
++            std::copy_n(
++                request->encoded_rows[i]->data() +
++                    (begin - item.span.offset) * width,
++                (end - begin) * width,
++                dst.data() + (begin - first) * width);
++          }
+         }
+         return true;
+       },
+diff --git a/examples/models/muse-glimmer/runtime/engine/native_vision_bridge.h b/examples/models/muse-glimmer/runtime/engine/native_vision_bridge.h
+index d8504cb..1be87d6 100644
+--- a/examples/models/muse-glimmer/runtime/engine/native_vision_bridge.h
++++ b/examples/models/muse-glimmer/runtime/engine/native_vision_bridge.h
+@@ -51,9 +51,25 @@ class NativeVisionBridge final
+       // @lint-ignore CLANGTIDY clang-diagnostic-deprecated-declarations
+       std::vector<batching::Token> tokens,
+       MuseGlimmerPlacedImage image);
++  // @lint-ignore CLANGTIDY facebook-hte-Deprecated
++  // @lint-ignore CLANGTIDY clang-diagnostic-deprecated-declarations
++  batching::PreparedInputPtr prepare(
++      // @lint-ignore CLANGTIDY facebook-hte-Deprecated
++      // @lint-ignore CLANGTIDY clang-diagnostic-deprecated-declarations
++      std::vector<batching::Token> tokens,
++      std::vector<MuseGlimmerPlacedImage> images);
+   size_t max_patches() const {
+     return encoder_.max_patches();
+   }
++  bool has_video() const {
++    return encoder_.has_video();
++  }
++  size_t video_max_patches() const {
++    return encoder_.video_max_patches();
++  }
++  size_t min_video_rows() const {
++    return encoder_.min_video_rows();
++  }
+   size_t hidden_width() const {
+     return encoder_.hidden_width();
+   }
+diff --git a/examples/models/muse-glimmer/runtime/engine/native_vision_encoder.cpp b/examples/models/muse-glimmer/runtime/engine/native_vision_encoder.cpp
+index e3f1da7..a120f3f 100644
+--- a/examples/models/muse-glimmer/runtime/engine/native_vision_encoder.cpp
++++ b/examples/models/muse-glimmer/runtime/engine/native_vision_encoder.cpp
+@@ -22,6 +22,7 @@ namespace {
+ namespace vision = executorch::examples::muse_glimmer_vision;
+ using ptn::ScalarType;
+ constexpr char kMethod[] = "vision_encoder";
++constexpr char kVideoMethod[] = "vision_video_encoder";
+ constexpr int64_t kPatchWidth = vision::kPatchDim;
+ constexpr int64_t kRopeWidth = vision::kHeadDim;
+ constexpr int64_t kMaxSerializedPatches = 16384;
+@@ -158,6 +159,53 @@ std::pair<size_t, size_t> check_vision_signature(
+   }
+   return {static_cast<size_t>(max), static_cast<size_t>(out.sizes[2])};
+ }
++
++std::pair<size_t, size_t> check_video_signature(
++    const ptn::Method& method,
++    int64_t merge,
++    size_t expected_width) {
++  const auto& g = method.graph;
++  if (g.input_ids.size() != kInputs.size() || g.output_ids.size() != 1 ||
++      method.output_specs.size() != 1 ||
++      method.output_specs[0].kind != ptn::OutputKind::UserOutput) {
++    throw std::invalid_argument(
++        "vision_video_encoder must have nine inputs and one result");
++  }
++  const auto& patches = g.value(g.input_ids[0]).tensor_meta();
++  if (patches.sizes.size() != 2) {
++    throw std::invalid_argument(
++        "vision_video_encoder patches must have rank two");
++  }
++  const int64_t video_group = 4 * merge * merge;
++  const int64_t lo = patches.lower_bounds.empty() ? patches.sizes[0]
++                                                  : patches.lower_bounds[0];
++  const int64_t hi = patches.sizes[0];
++  if ((lo != video_group && lo != 2 * video_group) || hi < lo ||
++      hi > kMaxSerializedPatches || hi % video_group) {
++    throw std::invalid_argument(
++        "vision_video_encoder has invalid patch bounds");
++  }
++  const auto shapes = input_shapes(lo, hi);
++  for (size_t i = 0; i < kInputs.size(); ++i) {
++    const auto& value = g.value(g.input_ids[i]);
++    if (value.name != kInputs[i].name || !value.is_tensor() ||
++        !tensor_matches(value.tensor_meta(), kInputs[i].dtype, shapes[i])) {
++      throw std::invalid_argument(
++          "invalid vision_video_encoder input: " +
++          std::string(kInputs[i].name));
++    }
++  }
++  const auto& out = g.value(g.output_ids[0]).tensor_meta();
++  const auto width = static_cast<int64_t>(expected_width);
++  if (out.sizes.size() != 3 ||
++      !tensor_matches(
++          out,
++          ScalarType::Float,
++          {{1, lo / video_group, width}, {1, hi / video_group, width}})) {
++    throw std::invalid_argument("invalid vision_video_encoder output rows");
++  }
++  return {static_cast<size_t>(lo), static_cast<size_t>(hi)};
++}
+ } // namespace
+ 
+ std::string NativeVisionEncoder::mmproj_sha256() const {
+@@ -186,6 +234,20 @@ NativeVisionEncoder::NativeVisionEncoder(
+     throw std::invalid_argument("vision patch limit must fit two merge groups");
+   }
+   hidden_width_ = width;
++  const auto methods = program_->method_names();
++  if (std::find(methods.begin(), methods.end(), kVideoMethod) !=
++          methods.end() &&
++      ptn::Annotations(*package_, "vision", ptn::kVisionAnnotationsVersion)
++          .has_method(kVideoMethod)) {
++    const auto [lo, hi] =
++        check_video_signature(program_->get_method(kVideoMethod), merge_, width);
++    const size_t video_group = static_cast<size_t>(4 * merge_ * merge_);
++    min_video_patches_ = lo;
++    video_max_patches_ = std::min(hi, max_patches_);
++    video_max_patches_ -= video_max_patches_ % video_group;
++    has_video_ =
++        video_max_patches_ >= std::max<size_t>(min_video_patches_, 4 * video_group);
++  }
+ }
+ 
+ NativeVisionEncoder::~NativeVisionEncoder() = default;
+@@ -231,4 +293,42 @@ std::vector<float> NativeVisionEncoder::encode(
+   return out;
+ }
+ 
++std::vector<float> NativeVisionEncoder::encode_video(
++    const MuseGlimmerRGBImage& frames,
++    const MuseGlimmerImageGrid& grid) {
++  if (!has_video_ || !context_) {
++    throw std::logic_error("video encoder is not available or initialized");
++  }
++  if (!video_executable_) {
++    video_executable_ = context_->compile(kVideoMethod);
++  }
++  const auto data = make_native_video_inputs(
++      frames, grid, min_video_patches_, video_max_patches_, merge_, position_order_);
++  const auto p = static_cast<int64_t>(data.count);
++  const int64_t rows = p / (4 * merge_ * merge_);
++  const auto shapes = input_shapes(p, p);
++  const auto bind = [&](size_t i, const auto& values, ScalarType type) {
++    video_executable_->resize_input(i, shapes[i].upper);
++    video_executable_->set_input(i, values.data(), values.size(), type);
++  };
++  bind(0, data.patches, ScalarType::Float);
++  bind(1, data.window_index, ScalarType::Long);
++  bind(2, data.reverse_index, ScalarType::Long);
++  bind(3, data.rope_cos, ScalarType::Float);
++  bind(4, data.rope_sin, ScalarType::Float);
++  bind(5, data.interp_indices, ScalarType::Long);
++  bind(6, data.interp_weights, ScalarType::Float);
++  bind(7, data.pixel_index, ScalarType::Long);
++  bind(8, data.window_mask, ScalarType::Float);
++  video_executable_->execute();
++  if (video_executable_->output_sizes(0) !=
++      std::vector<int64_t>{1, rows, static_cast<int64_t>(hidden_width_)}) {
++    throw std::runtime_error(
++        "vision_video_encoder returned the wrong video rows");
++  }
++  std::vector<float> out(static_cast<size_t>(rows) * hidden_width_);
++  video_executable_->get_output(0, out.data(), out.size(), ScalarType::Float);
++  return out;
++}
++
+ } // namespace executorch::extension::llm
+diff --git a/examples/models/muse-glimmer/runtime/engine/native_vision_encoder.h b/examples/models/muse-glimmer/runtime/engine/native_vision_encoder.h
+index e991cca..98499ff 100644
+--- a/examples/models/muse-glimmer/runtime/engine/native_vision_encoder.h
++++ b/examples/models/muse-glimmer/runtime/engine/native_vision_encoder.h
+@@ -30,10 +30,22 @@ class NativeVisionEncoder final {
+   std::vector<float> encode(
+       const MuseGlimmerRGBImage& image,
+       const MuseGlimmerImageGrid& grid);
++  std::vector<float> encode_video(
++      const MuseGlimmerRGBImage& frames,
++      const MuseGlimmerImageGrid& grid);
+ 
+   size_t max_patches() const {
+     return max_patches_;
+   }
++  bool has_video() const {
++    return has_video_;
++  }
++  size_t video_max_patches() const {
++    return video_max_patches_;
++  }
++  size_t min_video_rows() const {
++    return min_video_patches_ / 16;
++  }
+   size_t hidden_width() const {
+     return hidden_width_;
+   }
+@@ -52,7 +64,11 @@ class NativeVisionEncoder final {
+   std::shared_ptr<const ptn::Program> program_;
+   std::unique_ptr<ptn::EngineContext> context_;
+   std::unique_ptr<ptn::EngineExecutable> executable_;
++  std::unique_ptr<ptn::EngineExecutable> video_executable_;
+   size_t max_patches_ = 0;
++  size_t video_max_patches_ = 0;
++  size_t min_video_patches_ = 32;
++  bool has_video_ = false;
+   size_t hidden_width_ = 0;
+   int64_t merge_ = 0;
+   PositionOrder position_order_ = PositionOrder::kWidthHeight;
+diff --git a/examples/models/muse-glimmer/runtime/engine/native_vision_inputs.cpp b/examples/models/muse-glimmer/runtime/engine/native_vision_inputs.cpp
+index c7249c3..4d49399 100644
+--- a/examples/models/muse-glimmer/runtime/engine/native_vision_inputs.cpp
++++ b/examples/models/muse-glimmer/runtime/engine/native_vision_inputs.cpp
+@@ -178,4 +178,79 @@ NativeVisionInputs make_native_vision_inputs(
+   return out;
+ }
+ 
++NativeVisionInputs make_native_video_inputs(
++    const MuseGlimmerRGBImage& frames,
++    const MuseGlimmerImageGrid& grid,
++    size_t min_patches,
++    size_t max_patches,
++    int64_t merge,
++    PositionOrder order) {
++  constexpr int32_t max_dimension = 32768;
++  if (merge != vision::kDownsample) {
++    throw std::invalid_argument("unsupported vision merge size");
++  }
++  const int64_t side = merge * 2;
++  const int64_t video_cell = vision::kPatchSize * side;
++  const auto video_group = static_cast<size_t>(side * side);
++  const size_t expected_bytes =
++      static_cast<size_t>(grid.height) * static_cast<size_t>(grid.width) * 3;
++  if (grid.height <= 0 || grid.width <= 0 || grid.height > max_dimension ||
++      grid.width > max_dimension || grid.height % video_cell ||
++      grid.width % video_cell || frames.height != grid.height ||
++      frames.width != grid.width || frames.rgb.size() != expected_bytes ||
++      frames.second_frame.size() != expected_bytes) {
++    throw std::invalid_argument("invalid video frame pair or vision grid");
++  }
++  const int32_t h = grid.height / vision::kPatchSize;
++  const int32_t w = grid.width / vision::kPatchSize;
++  const size_t p = static_cast<size_t>(h) * w;
++  if (p < min_patches || p > max_patches || p > kNativeDenseMaskMaxPatches ||
++      grid.soft_tokens != static_cast<int64_t>(p / video_group)) {
++    throw std::invalid_argument("video frame pair outside vision patch bounds");
++  }
++  NativeVisionInputs out;
++  out.count = p;
++  constexpr size_t patch = vision::kPatchSize;
++  constexpr size_t pixels = patch * patch;
++  out.patches.resize(p * vision::kPatchDim);
++  const size_t grid_w = static_cast<size_t>(w);
++  for (size_t i = 0; i < p; ++i) {
++    const size_t y = (i / grid_w) * patch;
++    const size_t x = (i % grid_w) * patch;
++    float* dst = out.patches.data() + i * vision::kPatchDim;
++    for (size_t c = 0; c < 3; ++c) {
++      for (size_t dy = 0; dy < patch; ++dy) {
++        for (size_t dx = 0; dx < patch; ++dx) {
++          const size_t src = ((y + dy) * grid.width + x + dx) * 3 + c;
++          const size_t off = c * pixels + dy * patch + dx;
++          const float first = (frames.rgb[src] / 255.f - 0.5f) / 0.5f;
++          const float second =
++              (frames.second_frame[src] / 255.f - 0.5f) / 0.5f;
++          dst[off] = static_cast<float>(executorch::aten::BFloat16(first));
++          dst[3 * pixels + off] =
++              static_cast<float>(executorch::aten::BFloat16(second));
++        }
++      }
++    }
++  }
++  make_geometry(h, w, order, out);
++  out.pixel_index.resize(p);
++  int64_t* plan = out.pixel_index.data();
++  constexpr int32_t pool = 2;
++  const int32_t side_i = static_cast<int32_t>(side);
++  for (int32_t y = 0; y < h; y += side_i) {
++    for (int32_t x = 0; x < w; x += side_i) {
++      for (int32_t pos = 0; pos < 4; ++pos) {
++        const int32_t origin_y = y + (pos / 2) * pool;
++        const int32_t origin_x = x + (pos % 2) * pool;
++        for (int32_t cell = 0; cell < 4; ++cell) {
++          *plan++ = static_cast<int64_t>(origin_y + cell / 2) * w + origin_x +
++              cell % 2;
++        }
++      }
++    }
++  }
++  return out;
++}
++
+ } // namespace executorch::extension::llm
+diff --git a/examples/models/muse-glimmer/runtime/engine/native_vision_inputs.h b/examples/models/muse-glimmer/runtime/engine/native_vision_inputs.h
+index 3f0a02b..8e58f1e 100644
+--- a/examples/models/muse-glimmer/runtime/engine/native_vision_inputs.h
++++ b/examples/models/muse-glimmer/runtime/engine/native_vision_inputs.h
+@@ -49,4 +49,15 @@ NativeVisionInputs make_native_vision_inputs(
+     int64_t merge,
+     PositionOrder order);
+ 
++// The encoder inputs for a dual-frame video pair at `grid` (already resized to
++// grid.width x grid.height), with 4x spatial mean pooling plan matching
++// vision/preprocess.h.
++NativeVisionInputs make_native_video_inputs(
++    const MuseGlimmerRGBImage& frames,
++    const MuseGlimmerImageGrid& grid,
++    size_t min_patches,
++    size_t max_patches,
++    int64_t merge,
++    PositionOrder order);
++
+ } // namespace executorch::extension::llm
+diff --git a/examples/models/muse-glimmer/runtime/prompt_preparation.cpp b/examples/models/muse-glimmer/runtime/prompt_preparation.cpp
+index 302ab4a..346012a 100644
+--- a/examples/models/muse-glimmer/runtime/prompt_preparation.cpp
++++ b/examples/models/muse-glimmer/runtime/prompt_preparation.cpp
+@@ -17,6 +17,7 @@
+ #include <pytorch/tokenizers/tokenizer.h>
+ #include <algorithm>
+ #include <array>
++#include <cmath>
+ #include <iomanip>
+ #include <limits>
+ #include <locale>
+@@ -503,7 +504,9 @@ serving::PromptPreparationResult prepare_muse_glimmer_prompt(
+       failure = "A video-capable artifact and at most 8 videos are required";
+       return false;
+     }
+-    if (!encoded.is_object() || encoded.size() != 3 ||
++    const bool has_fps = encoded.is_object() && encoded.contains("fps");
++    if (!encoded.is_object() ||
++        encoded.size() != static_cast<size_t>(has_fps ? 4 : 3) ||
+         !encoded.contains("encoding") || encoded["encoding"] != "base64" ||
+         !encoded.contains("mime_type") || encoded["mime_type"] != "video/mp4" ||
+         !encoded.contains("data") || !encoded["data"].is_string()) {
+@@ -511,6 +514,20 @@ serving::PromptPreparationResult prepare_muse_glimmer_prompt(
+           "video must contain base64 encoding, video/mp4 mime_type, and data";
+       return false;
+     }
++    double fps = 0.0;
++    if (has_fps) {
++      const auto& fps_json = encoded["fps"];
++      if (!fps_json.is_number() || fps_json.is_boolean()) {
++        failure = "video fps must be a finite number in (0, 120]";
++        return false;
++      }
++      fps = fps_json.get<double>();
++      if (!std::isfinite(fps) || fps <= 0.0 ||
++          fps > kMaxMuseGlimmerVideoFps) {
++        failure = "video fps must be a finite number in (0, 120]";
++        return false;
++      }
++    }
+     auto data = decode_muse_glimmer_base64_strict(
+         encoded["data"].get_ref<const std::string&>(),
+         remaining.max_encoded_bytes);
+@@ -519,7 +536,7 @@ serving::PromptPreparationResult prepare_muse_glimmer_prompt(
+       return false;
+     }
+     remaining.max_encoded_bytes -= data->size();
+-    prompt.segments.emplace_back(RawVideo{std::move(*data)});
++    prompt.segments.emplace_back(RawVideo{std::move(*data), fps});
+     ++video_count;
+     return true;
+   };
+@@ -655,7 +672,8 @@ serving::ModelPreparationResult prepare_muse_glimmer_input(
+           source->width(), source->height(), spec->max_soft_tokens);
+       if (!grid.ok())
+         return invalid("image grid exceeds vision patch limit");
+-      if (spec->prepare_native_image && grid->soft_tokens < 2)
++      if ((spec->prepare_native_image || spec->prepare_native_media) &&
++          grid->soft_tokens < 2)
+         return invalid("Native vision requires at least two image rows");
+       const MuseGlimmerImageSpan span{
+           positions + 1, static_cast<size_t>(grid->soft_tokens)};
+@@ -683,6 +701,10 @@ serving::ModelPreparationResult prepare_muse_glimmer_input(
+         return invalid(
+             "a video-capable artifact and at most 8 videos are required");
+       }
++      const double default_fps = remaining_video.video_fps;
++      const double effective_fps =
++          source->fps > 0.0 ? source->fps : default_fps;
++      remaining_video.video_fps = effective_fps;
+       MuseGlimmerVideoPixelRequirement requirement;
+       auto pairs = decode_muse_glimmer_video(
+           source->data,
+@@ -691,6 +713,7 @@ serving::ModelPreparationResult prepare_muse_glimmer_input(
+           spec->image_limits.max_image_pixels,
+           cancelled,
+           &requirement);
++      remaining_video.video_fps = default_fps;
+       if (requirement.resized_pixels > 0) {
+         const auto cap = spec->image_limits.max_video_pixels;
+         std::string detail = "Resized media needs " +
+@@ -698,11 +721,14 @@ serving::ModelPreparationResult prepare_muse_glimmer_input(
+                            requirement.resized_pixels) +
+             " pixels and exceeds the " + std::to_string(cap) +
+             "-pixel request limit. Trim or split the clip, or lower vision detail.";
+-        if (remaining_video.max_image_pixels >= requirement.pixels_per_pair) {
+-          detail += " At the current detail, about " +
+-              std::to_string(
+-                        remaining_video.max_image_pixels /
+-                        requirement.pixels_per_pair) +
++        const double pixels_per_second = static_cast<double>(
++                                             requirement.pixels_per_pair) *
++            std::max(0.5, effective_fps / 2.0);
++        if (pixels_per_second >= 1.0 &&
++            remaining_video.max_image_pixels >= pixels_per_second) {
++          detail += " At the current detail and FPS, about " +
++              std::to_string(static_cast<int64_t>(
++                  remaining_video.max_image_pixels / pixels_per_second)) +
+               " seconds of this clip fit in the remaining pixel budget.";
+         }
+         return invalid(std::move(detail), "video_resized_pixels");
+@@ -728,6 +754,12 @@ serving::ModelPreparationResult prepare_muse_glimmer_input(
+       }
+       for (size_t i = 0; i < pairs->size(); ++i) {
+         auto& pair = (*pairs)[i];
++        if (pair.grid.soft_tokens <
++            static_cast<int64_t>(spec->native_min_video_rows)) {
++          return invalid(
++              "video grid is smaller than the Native vision encoder minimum",
++              "invalid_video");
++        }
+         std::ostringstream timestamp;
+         timestamp.imbue(std::locale::classic());
+         timestamp << "Time: " << std::fixed << std::setprecision(1)
+@@ -776,6 +808,13 @@ serving::ModelPreparationResult prepare_muse_glimmer_input(
+             std::make_shared<const std::vector<batching::Token>>(
+                 std::move(tokens))));
+   }
++  if (spec->prepare_native_media) {
++    auto backing =
++        spec->prepare_native_media(std::move(tokens), std::move(images));
++    if (!backing)
++      return invalid("invalid Native media token layout");
++    return backing;
++  }
+   if (spec->prepare_native_image) {
+     auto backing = spec->prepare_native_image(
+         std::move(tokens), std::move(images.front()));
+diff --git a/examples/models/muse-glimmer/runtime/prompt_preparation.h b/examples/models/muse-glimmer/runtime/prompt_preparation.h
+index 03c7213..26f0d5f 100644
+--- a/examples/models/muse-glimmer/runtime/prompt_preparation.h
++++ b/examples/models/muse-glimmer/runtime/prompt_preparation.h
+@@ -56,6 +56,11 @@ struct MuseGlimmerPreparationSpec final {
+       std::vector<batching::Token>,
+       MuseGlimmerPlacedImage)>
+       prepare_native_image = {};
++  std::function<batching::PreparedInputPtr(
++      std::vector<batching::Token>,
++      std::vector<MuseGlimmerPlacedImage>)>
++      prepare_native_media = {};
++  size_t native_min_video_rows = 1;
+ };
+ 
+ class MuseGlimmerMaterializer;
+diff --git a/examples/models/muse-glimmer/runtime/runners/batching_bootstrap.cpp b/examples/models/muse-glimmer/runtime/runners/batching_bootstrap.cpp
+index 04811eb..fc9b510 100644
+--- a/examples/models/muse-glimmer/runtime/runners/batching_bootstrap.cpp
++++ b/examples/models/muse-glimmer/runtime/runners/batching_bootstrap.cpp
+@@ -13,6 +13,7 @@
+ #include <pytorch/tokenizers/hf_tokenizer.h>
+ #include <algorithm>
+ #include <chrono>
++#include <cmath>
+ #include <initializer_list>
+ #include <limits>
+ #include <mutex>
+@@ -158,8 +159,12 @@ DEFINE_int64(
+     "Maximum decoded image pixels");
+ DEFINE_int64(
+     max_video_pixels,
+-    executorch::extension::llm::kMaxMuseGlimmerVideoPixels,
++    executorch::extension::llm::kDefaultMuseGlimmerVideoPixels,
+     "Maximum combined resized media pixels when a prompt contains video");
++DEFINE_double(
++    video_fps,
++    executorch::extension::llm::kDefaultMuseGlimmerVideoFps,
++    "Target video sampling rate in frames per second");
+ DEFINE_string(native_vision_ptn, "", "Native image encoder PTN (optional).");
+ DEFINE_uint64(bos_id, 200000, "BOS token ID");
+ DEFINE_uint64(eos_id, 200001, "Additional EOS token ID (never eom)");
+@@ -267,7 +272,9 @@ create_muse_glimmer_batching_runtime(
+       FLAGS_max_image_pixels <= 0 ||
+       FLAGS_max_image_pixels > 16 * 1024 * 1024 ||
+       FLAGS_max_video_pixels <= 0 ||
+-      FLAGS_max_video_pixels > kMaxMuseGlimmerVideoPixels) {
++      FLAGS_max_video_pixels > kMaxMuseGlimmerVideoPixels ||
++      !std::isfinite(FLAGS_video_fps) || FLAGS_video_fps <= 0.0 ||
++      FLAGS_video_fps > kMaxMuseGlimmerVideoFps) {
+     throw std::invalid_argument(
+         "required model/tokenizer or bounded batching limits are invalid");
+   }
+@@ -312,6 +319,7 @@ create_muse_glimmer_batching_runtime(
+   backend.image_limits.max_encoded_bytes = FLAGS_max_image_bytes;
+   backend.image_limits.max_image_pixels = FLAGS_max_image_pixels;
+   backend.image_limits.max_video_pixels = FLAGS_max_video_pixels;
++  backend.image_limits.video_fps = FLAGS_video_fps;
+   backend.bos_id = FLAGS_bos_id;
+   backend.use_dflash = FLAGS_dflash;
+   backend.dflash_n_draft = FLAGS_dflash_n_draft;
+diff --git a/examples/models/muse-glimmer/serving/serve.py b/examples/models/muse-glimmer/serving/serve.py
+index 043213c..6c347f3 100644
+--- a/examples/models/muse-glimmer/serving/serve.py
++++ b/examples/models/muse-glimmer/serving/serve.py
+@@ -12,6 +12,7 @@ The Python control plane drives ``muse_glimmer_worker`` over JSONL.
+ import argparse
+ import base64
+ import logging
++import math
+ import os
+ import uuid
+ from pathlib import Path
+@@ -207,10 +208,11 @@ def _inline_video(part: dict, remaining: int, max_image_bytes: int) -> tuple[dic
+     url = video.get("url") if isinstance(video, dict) else None
+     prefix = "data:video/mp4;base64,"
+     if (
+-        set(part) != {"type", "video_url"}
+-        or part["type"] != "video_url"
++        not set(part).issubset({"type", "video_url", "fps"})
++        or part.get("type") != "video_url"
+         or not isinstance(video, dict)
+-        or set(video) != {"url"}
++        or "url" not in video
++        or not set(video).issubset({"url", "fps"})
+         or not isinstance(url, str)
+         or not url.startswith(prefix)
+     ):
+@@ -220,6 +222,27 @@ def _inline_video(part: dict, remaining: int, max_image_bytes: int) -> tuple[dic
+             "invalid_request_error",
+             "invalid_video",
+         )
++    if "fps" in part and "fps" in video:
++        raise APIError(
++            400,
++            "Specify video fps either in video_url or on the content part, not both.",
++            "invalid_request_error",
++            "invalid_video",
++        )
++    fps = video.get("fps") if "fps" in video else part.get("fps")
++    if fps is not None:
++        if (
++            isinstance(fps, bool)
++            or not isinstance(fps, (int, float))
++            or not math.isfinite(fps)
++            or not (0.0 < float(fps) <= 120.0)
++        ):
++            raise APIError(
++                400,
++                "Video fps must be a finite number in (0, 120].",
++                "invalid_request_error",
++                "invalid_video",
++            )
+     length = len(url) - len(prefix)
+     size = length // 4 * 3 - int(url.endswith("=")) - int(url.endswith("=="))
+     if not length or length % 4 or url.endswith("==="):
+@@ -238,9 +261,10 @@ def _inline_video(part: dict, remaining: int, max_image_bytes: int) -> tuple[dic
+             "invalid_request_error",
+             "invalid_video",
+         ) from error
+-    return {
+-        "video": {"encoding": "base64", "mime_type": "video/mp4", "data": data}
+-    }, size
++    payload = {"encoding": "base64", "mime_type": "video/mp4", "data": data}
++    if fps is not None:
++        payload["fps"] = float(fps)
++    return {"video": payload}, size
+ 
+ 
+ def _normalize_image_request(  # noqa: C901
+diff --git a/examples/models/muse-glimmer/serving/serve_batching.py b/examples/models/muse-glimmer/serving/serve_batching.py
+index 72847a4..307ac45 100644
+--- a/examples/models/muse-glimmer/serving/serve_batching.py
++++ b/examples/models/muse-glimmer/serving/serve_batching.py
+@@ -230,6 +230,20 @@ def _parse_args(argv=None):
+         "Does not limit queue wait or generation.",
+     )
+     parser.add_argument("--max-image-bytes", type=int, default=_MAX_IMAGE_BYTES)
++    parser.add_argument(
++        "--max-video-pixels",
++        type=int,
++        default=None,
++        help="Maximum combined resized media pixels when a prompt contains video "
++        "(up to 536870912; default: worker default of 96 Mi-pixels)",
++    )
++    parser.add_argument(
++        "--video-fps",
++        type=float,
++        default=None,
++        help="Target video sampling rate in frames per second, in (0, 120] "
++        "(default: worker default of 2.0)",
++    )
+     parser.add_argument(
+         "--max-request-bytes",
+         type=int,
+@@ -285,6 +299,14 @@ def _parse_args(argv=None):
+     if args.max_context <= 1:
+         parser.error("--max-context must be greater than 1")
+     _validate_image_byte_limits(parser, args)
++    if args.max_video_pixels is not None and not (
++        1 <= args.max_video_pixels <= 512 * 1024 * 1024
++    ):
++        parser.error("--max-video-pixels must be between 1 and 536870912")
++    if args.video_fps is not None and (
++        not math.isfinite(args.video_fps) or not (0.0 < args.video_fps <= 120.0)
++    ):
++        parser.error("--video-fps must be finite and in (0, 120]")
+     if not (0 <= args.bos_id <= _UINT64_MAX and 0 <= args.eos_id <= _UINT64_MAX):
+         parser.error("BOS and EOS IDs must be uint64 values")
+     if 4 * ((args.max_image_bytes + 2) // 3) + 1024 > args.max_request_bytes:
+@@ -512,6 +534,8 @@ def _worker_command(args):
+         ),
+         ("max_vision_patches", args.max_vision_patches),
+         ("max_image_bytes", args.max_image_bytes),
++        ("max_video_pixels", args.max_video_pixels),
++        ("video_fps", args.video_fps),
+         ("max_input_frame_bytes", args.max_request_bytes),
+         ("bos_id", args.bos_id),
+         ("eos_id", args.eos_id),
+@@ -568,7 +592,7 @@ def build_app_from_args(args):
+                     streaming_preflight_timeout=args.streaming_preflight_timeout,
+                     api_dialect=args.api_dialect,
+                     max_image_bytes=args.max_image_bytes,
+-                    max_images=1 if getattr(args, "native_vision_ptn", None) else 8,
++                    max_images=8,
+                     allow_video=worker.supports_video,
+                     tool_detector_cls=legacy._tool_detector(args.tool_parser),
+                     prompt_token_offset=1,
+diff --git a/extension/llm/export/image_encoder/__init__.py b/extension/llm/export/image_encoder/__init__.py
+index abe8493..0034459 100644
+--- a/extension/llm/export/image_encoder/__init__.py
++++ b/extension/llm/export/image_encoder/__init__.py
+@@ -44,6 +44,7 @@ import torch
+ import torch.nn as nn
+ from executorch.extension.llm.export.image_encoder.muse_glimmer import (
+     MuseGlimmerImageEncoder,
++    MuseGlimmerVideoEncoder,
+     POSITION_ORDERS,
+ )
+ from torch.export import export, ExportedProgram
+@@ -70,6 +71,7 @@ def export_image_encoder(encoder: nn.Module, max_patches: int) -> ExportedProgra
+ __all__ = [
+     "IMAGE_ENCODERS",
+     "MuseGlimmerImageEncoder",
++    "MuseGlimmerVideoEncoder",
+     "POSITION_ORDERS",
+     "export_image_encoder",
+ ]
+diff --git a/extension/llm/export/image_encoder/muse_glimmer.py b/extension/llm/export/image_encoder/muse_glimmer.py
+index 501e335..3c5e494 100644
+--- a/extension/llm/export/image_encoder/muse_glimmer.py
++++ b/extension/llm/export/image_encoder/muse_glimmer.py
+@@ -209,3 +209,114 @@ class MuseGlimmerImageEncoder(nn.Module):
+             self.vision_projection(self.vision_adapter(hidden))
+         )
+         return rows[None]
++
++
++class MuseGlimmerVideoEncoder(nn.Module):
++    """Muse Glimmer video-pair encoder sharing modules with an image encoder.
++
++    Takes the same 9 inputs as ``MuseGlimmerImageEncoder``, where ``patches``
++    holds two temporally adjacent frames per patch slot and ``pixel_index`` is
++    a flattened ``[N_out, 4, 4]`` spatial pooling plan (16 patches -> 1 row).
++    """
++
++    def __init__(self, encoder: MuseGlimmerImageEncoder) -> None:
++        super().__init__()
++        self.config = encoder.config
++        self.position_order = encoder.position_order
++        self.merge = encoder.merge
++        self.patch_dim = encoder.patch_dim
++        self.video_group = 4 * self.merge**2
++        self._image_encoder = encoder
++        self.vision_tower = encoder.vision_tower
++        self.vision_adapter = encoder.vision_adapter
++        self.vision_projection = encoder.vision_projection
++        self.perception_emb_norm = encoder.perception_emb_norm
++
++    def geometry(self, h: int, w: int) -> dict[str, torch.Tensor]:
++        side = 2 * self.merge
++        if h <= 0 or w <= 0 or h % side or w % side:
++            raise ValueError(f"video grid must be positive multiples of {side}")
++        geo = self._image_encoder.geometry(h, w)
++        geo["pixel_index"] = (
++            torch.arange(h * w, dtype=torch.int64)
++            .view(h // side, self.merge, 2, w // side, self.merge, 2)
++            .permute(0, 3, 1, 4, 2, 5)
++            .reshape(-1)
++        )
++        return geo
++
++    def check_bound(self, max_patches: int) -> None:
++        if max_patches < 2 * self.video_group or max_patches % self.video_group:
++            raise ValueError(
++                f"video max_patches must be a multiple of {self.video_group}, "
++                f"at least {2 * self.video_group}"
++            )
++
++    def example(self, max_patches: int) -> dict[str, torch.Tensor]:
++        self.check_bound(max_patches)
++        side = 2 * self.merge
++        groups = min(16, max_patches // self.video_group)
++        group_rows = min(4, groups)
++        h, w = side * group_rows, side * (groups // group_rows)
++        return {"patches": torch.zeros(h * w, self.patch_dim)} | self.geometry(h, w)
++
++    def dynamic_shapes(self, max_patches: int) -> dict[str, dict[int, Dim]] | None:
++        self.check_bound(max_patches)
++        group = self.video_group
++        if max_patches == 2 * group:
++            return None
++        p = group * Dim("video_groups", min=2, max=max_patches // group)
++        per_patch = (
++            "patches",
++            "window_index",
++            "reverse_index",
++            "rope_cos",
++            "rope_sin",
++            "interp_indices",
++            "interp_weights",
++            "pixel_index",
++        )
++        return {name: {0: p} for name in per_patch} | {"window_mask": {2: p, 3: p}}
++
++    def forward(
++        self,
++        patches: torch.Tensor,
++        window_index: torch.Tensor,
++        reverse_index: torch.Tensor,
++        rope_cos: torch.Tensor,
++        rope_sin: torch.Tensor,
++        interp_indices: torch.Tensor,
++        interp_weights: torch.Tensor,
++        pixel_index: torch.Tensor,
++        window_mask: torch.Tensor,
++    ) -> torch.Tensor:
++        tower = self.vision_tower
++        embedder = tower.patch_embedder
++        linear = embedder.patch_embedding
++        hidden = linear(patches.to(dtype=linear.weight.dtype))
++        positions = embedder.position_embedding_table(interp_indices)
++        positions = (positions * interp_weights[:, :, None]).sum(1)
++        hidden = hidden + positions.to(hidden.dtype)
++        hidden = tower.ln_pre(hidden)[window_index]
++        for kind, block in zip(tower.config.layer_types, tower.layers, strict=True):
++            hidden = block(
++                hidden,
++                cu_seqlens=None,
++                position_embeddings=(rope_cos, rope_sin),
++                max_seqlen=0,
++                segment_mask=None if kind == "full_attention" else window_mask,
++            )
++        hidden = tower.ln_post(hidden[reverse_index])
++        d = hidden.shape[-1]
++        f2 = self.merge * self.merge
++        pooled = hidden[pixel_index].reshape(-1, 4, d).mean(dim=1)
++        shuffled = (
++            pooled.reshape(-1, f2, d)
++            .transpose(1, 2)
++            .contiguous()
++            .reshape(-1, f2 * d)
++        )
++        rows = self.perception_emb_norm(
++            self.vision_projection(self.vision_adapter(shuffled))
++        )
++        return rows[None]
+diff --git a/extension/llm/runner/multimodal_input.h b/extension/llm/runner/multimodal_input.h
+index 3b8d26e..e38fead 100644
+--- a/extension/llm/runner/multimodal_input.h
++++ b/extension/llm/runner/multimodal_input.h
+@@ -23,6 +23,7 @@ namespace executorch::extension::llm {
+ 
+ struct RawVideo {
+   std::vector<uint8_t> data;
++  double fps = 0.0; // 0.0 uses server default --video-fps
+ };
+ 
+ /**

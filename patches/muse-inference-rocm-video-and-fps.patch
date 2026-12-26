@@ -1,0 +1,103 @@
+--- a/packaging/build_native.py
++++ b/packaging/build_native.py
+@@ -410,6 +410,10 @@
+                 backend_options.extend(ffmpeg["cmake_options"](ffmpeg_prefix))
+         elif rocm:
+             backend_options = rocm_options(toolchain, libzip, snapshot)
++            ffmpeg = runpy.run_path(str(ROOT / "packaging/ffmpeg.py"))
++            if ffmpeg["supports_mp4"](snapshot):
++                ffmpeg_prefix = ffmpeg["build_ffmpeg"](build, jobs)
++                backend_options.extend(ffmpeg["cmake_options"](ffmpeg_prefix))
+         else:
+             backend_options = [
+                 f"-DEXECUTORCH_BUILD_PRESET_FILE={snapshot / 'tools/cmake/preset/mlx.cmake'}",
+--- a/packaging/stage.py
++++ b/packaging/stage.py
+@@ -155,6 +155,9 @@
+             if local_changes:
+                 metadata["local_changes"] = local_changes
+     worker = worker_dir / "muse_glimmer_batching_worker"
++    if rocm and ffmpeg_prefix is not None:
++        ffmpeg = runpy.run_path(str(ROOT / "packaging/ffmpeg.py"))
++        metadata["ffmpeg_version"] = ffmpeg["VERSION"]
+     if cuda:
+         metadata["backend"] = "cuda"
+         metadata["cuda_version"] = "13.2"
+@@ -269,8 +272,8 @@
+             raise ValueError(f"Missing CUDA redistribution license: {eula}")
+         notices.append(f"--- CUDA Toolkit EULA ---\n\n{eula.read_text()}\n")
+         notices.extend(gcc_runtime_notices((native / "libgomp.so.1").is_file()))
+-        if ffmpeg_prefix is not None:
+-            shutil.copy2(ffmpeg_prefix / ffmpeg["ARCHIVE"], native)
+-            notices.extend(ffmpeg["notices"](ffmpeg_prefix))
++    if (cuda or rocm) and ffmpeg_prefix is not None:
++        shutil.copy2(ffmpeg_prefix / ffmpeg["ARCHIVE"], native)
++        notices.extend(ffmpeg["notices"](ffmpeg_prefix))
+     (native / "THIRD_PARTY_NOTICES").write_text("\n".join(notices))
+     return revision
+--- a/default_config.toml
++++ b/default_config.toml
+@@ -58,6 +58,9 @@
+ # Draft proposals per step when DFlash is enabled. 0 uses the exported maximum.
+ dflash_n_draft = 7
+ 
++# Target video sampling rate in frames per second (override with --video-fps).
++video_fps = 2.0
++
+ 
+ # Default decoding mode for a local .pte. A pulled model supplies its own mode;
+ # a .ptn follows [backends.native] dflash instead.
+--- a/python/src/muse_inference/config.py
++++ b/python/src/muse_inference/config.py
+@@ -46,6 +46,8 @@
+     native_cpu_threads: int = Field(default=0, ge=0)
+     native_kv_storage: Literal["fp16", "q4_1"] = "fp16"
+     native_vision_ptn: str | None = None
++    video_fps: float = Field(default=2.0, gt=0.0, le=120.0)
++    max_video_pixels: int | None = Field(default=None, gt=0, le=512 * 1024 * 1024)
+ 
+ 
+ # [backends.native] holds the settings of .ptn models, under these names, whatever the platform.
+--- a/python/src/muse_inference/cli.py
++++ b/python/src/muse_inference/cli.py
+@@ -18,6 +18,7 @@
+     "tokenizer", "kv_storage", "helion_kernels", "helion_attention", "device_optimized_linears", "native_device",
+     "native_dflash_on_cpu", "dflash_draft", "native_dflash_stats", "native_dflash_max_verify_rows",
+     "native_cpu_threads", "native_kv_storage", "native_vision_ptn", "default_max_tokens",
++    "video_fps", "max_video_pixels",
+ })
+ 
+ 
+@@ -193,7 +194,17 @@
+         help="KV cache of .ptn models: fp16 is unquantized (F16 on a GPU); q4_1 packs the full-attention "
+         f"layers in Q4_1 and needs a launcher that supports it (default: {default_value('native_kv_storage')})",
+     )
+-    command.add_argument("--native-vision-ptn", metavar="PATH", help="Vision package for image prompts to a .ptn model, exported from the same model")
++    command.add_argument("--native-vision-ptn", metavar="PATH", help="Vision package for image/video prompts to a .ptn model, exported from the same model")
++    command.add_argument(
++        "--video-fps",
++        type=float,
++        help=f"Target video sampling rate in frames per second, in (0, 120] (default: {default_value('video_fps')})",
++    )
++    command.add_argument(
++        "--max-video-pixels",
++        type=int,
++        help="Maximum combined resized media pixels when a prompt contains video (up to 536870912; default: worker default)",
++    )
+     command.add_argument(
+         "--native-dflash-on-cpu", action=argparse.BooleanOptionalAction, default=None,
+         help=f"DFlash for .ptn models on the CPU, where it can be slower (default: {cpu_dflash_mode})",
+--- a/python/src/muse_inference/glimmer.py
++++ b/python/src/muse_inference/glimmer.py
+@@ -337,6 +337,11 @@
+     if settings.prefix_cache_entries > 0 and settings.prefix_checkpoint_prompt_end == "every":
+         options.extend(["--prefix-checkpoint-prompt-end", "every"])
+     options.extend(default_max_tokens_options(settings))
++    help_text = launcher_help()
++    if "--video-fps" in help_text:
++        options.extend(["--video-fps", str(settings.video_fps)])
++    if settings.max_video_pixels is not None and "--max-video-pixels" in help_text:
++        options.extend(["--max-video-pixels", str(settings.max_video_pixels)])
+     if native:
+         # The .ptn holds every weight; a DFlash draft and a vision package are packages of their own.
+         device = native_device(settings)
