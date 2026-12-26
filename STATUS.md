@@ -17,7 +17,7 @@
 | Item | Result |
 |---|---|
 | Container | `muse-rocm-smoke` on .101, host port **18080** -> 8000, `--device /dev/kfd --device /dev/dri/renderD129` (XTX), `/models:/models:ro` |
-| Model | `.ptn` pulled via `HF_HOME=/models/hf-cache` (repo `meta-models/Muse-Glimmer-1.5-30B-ExecuTorch`, native-int4, 3 files); flat symlink dir `/models/muse-glimmer-1.5-native/`; `serve --model .../model.ptn` picks up sibling `dflash2.ptn` via DFLASH_DRAFTS fallback, zero config |
+| Model | Flat real files in `/models/muse-glimmer-1.5-native/` (from `meta-models/Muse-Glimmer-1.5-30B-ExecuTorch` native-int4: `model.ptn` 15.68 GB, `dflash2.ptn` 2.31 GB, `vision.ptn` 1.80 GB; the HF download cache was migrated and removed 2026-12-26); `serve --model .../model.ptn` picks up sibling `dflash2.ptn` via DFLASH_DRAFTS fallback, zero config |
 | Engine init | "AMD Radeon RX 7900 XTX, gfx1100, VRAM 24560 MiB"; ROCm backend from venv sdk wheels (`libggml-hip.so`); dflash draft shares 2/2 constants |
 | VRAM | 19.1 GB used by the model (baseline 36 MB) — on-GPU confirmed, no CPU fallback |
 | Auth | **no API key required** on this build (launch.py's `muse-inference` literal is for its bundled clients, not the server) |

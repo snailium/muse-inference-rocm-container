@@ -17,7 +17,8 @@ WORK_DIR="${WORK_DIR:-/tmp/muse-build-work}"
 MODEL_DIR="${MODEL_DIR:-/models/muse-glimmer-1.5-native}"
 OUTPUT_PTN="${OUTPUT_PTN:-$MODEL_DIR/vision-video.ptn}"
 PAIRED_PTN="${PAIRED_PTN:-$MODEL_DIR/vision.ptn}"
-HF_SNAPSHOT="${HF_SNAPSHOT:-/models/hf-cache/hub/models--meta-models--Muse-Glimmer-1.5-30B-ExecuTorch/snapshots/e290bb1556dce9ffc4d90b19ee819ea3b5ad89f9}"
+HF_REVISION="${HF_REVISION:-e290bb1556dce9ffc4d90b19ee819ea3b5ad89f9}"
+TOKENIZER_URL_BASE="${TOKENIZER_URL_BASE:-https://huggingface.co/meta-models/Muse-Glimmer-1.5-30B-ExecuTorch/resolve/$HF_REVISION}"
 MMPROJ_URL="${MMPROJ_URL:-https://huggingface.co/meta-models/Muse-Glimmer-1.5-30B-GGUF/resolve/main/mmproj-Muse-Glimmer-1.5-30B-INT4.gguf}"
 MMPROJ_SHA256="${MMPROJ_SHA256:-7b7ccaf0d05732d42c6c41add16616086cffdf426c7c55b9460db82429da2827}"
 CONFIG_URL="${CONFIG_URL:-https://huggingface.co/meta-models/Muse-Glimmer-1.5-30B/resolve/main/config.json}"
@@ -255,7 +256,11 @@ Path("/work/hf_config/config.json").write_text(json.dumps(cfg, indent=2) + "\n")
 PY
 fi
 for f in tokenizer.json tokenizer_config.json chat_template.jinja; do
-  ln -sf "$HF_SNAPSHOT/$f" "/work/hf_config/$f"
+  if [ ! -f "/work/hf_config/$f" ]; then
+    rm -f "/work/hf_config/$f"
+    echo "Downloading $f..."
+    curl -fL --retry 3 -o "/work/hf_config/$f" "$TOKENIZER_URL_BASE/$f"
+  fi
 done
 
 if [ ! -f /work/mmproj.gguf ]; then
@@ -298,7 +303,7 @@ docker run --rm --name muse-vision-exporter \
   -e CONFIG_URL="$CONFIG_URL" \
   -e MMPROJ_URL="$MMPROJ_URL" \
   -e MMPROJ_SHA256="$MMPROJ_SHA256" \
-  -e HF_SNAPSHOT="$HF_SNAPSHOT" \
+  -e TOKENIZER_URL_BASE="$TOKENIZER_URL_BASE" \
   -e MODEL_DIR="$MODEL_DIR" \
   -e PAIRED_PTN="$PAIRED_PTN" \
   -e OUTPUT_PTN="$OUTPUT_PTN" \
